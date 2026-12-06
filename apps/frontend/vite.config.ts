@@ -5,6 +5,8 @@ import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/postcss'
 
 export default defineConfig({
+  // Relative Asset-Pfade, damit der Build auch unter einem Unterpfad (GitHub Pages: /santulan/) läuft.
+  base: './',
   plugins: [vue()],
   css: {
     postcss: {
