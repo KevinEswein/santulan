@@ -47,6 +47,7 @@ describe('/api/auth', () => {
     const app = createApp(db, pool)
     const res = await request(app)
       .post('/api/auth/login')
+      .set('X-Santulan-Client', '1')
       .send({ username: 'trainer1', password: 'falsch' })
     expect(res.status).toBe(401)
   })
@@ -55,6 +56,7 @@ describe('/api/auth', () => {
     const app = createApp(db, pool)
     const res = await request(app)
       .post('/api/auth/login')
+      .set('X-Santulan-Client', '1')
       .send({ username: 'nobody', password: 'geheim123' })
     expect(res.status).toBe(401)
   })
@@ -64,6 +66,7 @@ describe('/api/auth', () => {
     const app = createApp(db, pool)
     const res = await request(app)
       .post('/api/auth/login')
+      .set('X-Santulan-Client', '1')
       .send({ username: 'trainer1', password: 'geheim123' })
     expect(res.status).toBe(200)
     expect(res.body).toMatchObject({
@@ -80,6 +83,7 @@ describe('/api/auth', () => {
     const app = createApp(db, pool)
     const res = await request(app)
       .post('/api/auth/login')
+      .set('X-Santulan-Client', '1')
       .send({ username: 'member1', password: 'memberpw' })
     expect(res.status).toBe(200)
     expect(res.body.role).toBe('member')
@@ -103,6 +107,34 @@ describe('/api/auth', () => {
     await expect(db.insert(clubs).values({ name: 'SV Testverein' })).rejects.toThrow()
   })
 
+  it('rejects writing requests without the X-Santulan-Client header (CSRF guard)', async () => {
+    await seedTrainer()
+    const app = createApp(db, pool)
+    const res = await request(app)
+      .post('/api/auth/login')
+      .send({ username: 'trainer1', password: 'geheim123' })
+    expect(res.status).toBe(403)
+    expect(res.body).toEqual({ error: 'missing_client_header' })
+    expect(res.headers['set-cookie']).toBeUndefined()
+  })
+
+  it('rejects a logged-in writing request without the header, even with a valid session', async () => {
+    await seedTrainer()
+    const app = createApp(db, pool)
+    const agent = request.agent(app).set('X-Santulan-Client', '1')
+    const login = await agent
+      .post('/api/auth/login')
+      .send({ username: 'trainer1', password: 'geheim123' })
+    const cookie = login.headers['set-cookie'] as unknown as string[]
+
+    // Gültiges Session-Cookie, aber ohne Header, wie bei einem Formular-POST von einer fremden Seite.
+    const forged = await request(app).post('/api/auth/logout').set('Cookie', cookie)
+    expect(forged.status).toBe(403)
+
+    const me = await agent.get('/api/auth/me')
+    expect(me.status).toBe(200)
+  })
+
   it('GET /me returns 401 without a session', async () => {
     const app = createApp(db, pool)
     const res = await request(app).get('/api/auth/me')
@@ -112,7 +144,7 @@ describe('/api/auth', () => {
   it('session survives across requests and GET /me reflects it', async () => {
     await seedTrainer()
     const app = createApp(db, pool)
-    const agent = request.agent(app)
+    const agent = request.agent(app).set('X-Santulan-Client', '1')
     await agent.post('/api/auth/login').send({ username: 'trainer1', password: 'geheim123' })
 
     const me = await agent.get('/api/auth/me')
@@ -123,7 +155,7 @@ describe('/api/auth', () => {
   it('logout clears the session so GET /me is 401 again', async () => {
     await seedTrainer()
     const app = createApp(db, pool)
-    const agent = request.agent(app)
+    const agent = request.agent(app).set('X-Santulan-Client', '1')
     await agent.post('/api/auth/login').send({ username: 'trainer1', password: 'geheim123' })
 
     const logoutRes = await agent.post('/api/auth/logout')

@@ -41,7 +41,7 @@ describe('/api/members', () => {
   }
 
   async function loginAgent(app: ReturnType<typeof createApp>, username: string, password: string) {
-    const agent = request.agent(app)
+    const agent = request.agent(app).set('X-Santulan-Client', '1')
     await agent.post('/api/auth/login').send({ username, password })
     return agent
   }

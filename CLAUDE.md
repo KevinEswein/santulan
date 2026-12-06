@@ -328,7 +328,12 @@ reference; see "Current architecture (Phase A)" below for the full new layout.
 - `apps/frontend/src/api/client.ts` — `apiFetch<T>(path, init)`, the one place that calls `fetch`:
   always `credentials: 'include'` (cookies on a cross-origin dev setup, `:5173` → `:3000`) and an
   `X-Santulan-Client: 1` header (forces a CORS preflight the backend's origin allowlist would reject
-  for any other origin — the CSRF defense from the plan, no separate token library). Throws
+  for any other origin — the CSRF defense from the plan, no separate token library). The backend
+  **enforces** it: `apps/backend/src/middleware/requireClientHeader.ts` 403s every non-GET/HEAD/
+  OPTIONS request without it (`{ error: 'missing_client_header' }`). This is load-bearing since the
+  session cookie is `sameSite: 'none'` in production (frontend on GitHub Pages, backend on a
+  different site), so the browser would otherwise attach it to cross-site form POSTs. Backend tests
+  therefore create agents as `request.agent(app).set('X-Santulan-Client', '1')`. Throws
   `ApiError` (carries `status` + the parsed `{ error, message? }` body) on any non-2xx response.
 - `apps/frontend/src/stores/auth.ts` — `useAuthStore`, deliberately **not** `persist: true` (same
   reasoning as `roundDraft`: the source of truth is the server-side session cookie, not anything

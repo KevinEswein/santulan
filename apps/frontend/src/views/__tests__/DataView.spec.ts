@@ -37,7 +37,11 @@ const validData: AppData = {
   finishedTrainingDays: [],
 }
 
-describe('DataView Import', () => {
+// Übersprungen, bis Phase D den Import über /api/import wieder anbindet (siehe CLAUDE.md).
+// Derzeit ist der Import in DataView.vue deaktiviert; beim Reaktivieren die Stores per
+// vi.mock('@/api/members', () => import('@/test/fakeMembersApi')) usw. mocken, statt das
+// echte Backend anzusprechen.
+describe.skip('DataView Import', () => {
   beforeEach(() => {
     localStorage.clear()
     freshPinia()

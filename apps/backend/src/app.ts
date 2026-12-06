@@ -5,6 +5,7 @@ import connectPgSimple from 'connect-pg-simple'
 import type pg from 'pg'
 import { env } from './env.js'
 import { errorHandler } from './middleware/errorHandler.js'
+import { requireClientHeader } from './middleware/requireClientHeader.js'
 import { createAuthRouter } from './routes/auth.js'
 import { createMembersRouter } from './routes/members.js'
 import { createTrainingDaysRouter } from './routes/trainingDays.js'
@@ -17,6 +18,7 @@ export function createApp(db: Db, pool: pg.Pool): express.Express {
 
   app.set('trust proxy', 1)
   app.use(cors({ origin: env.FRONTEND_ORIGIN, credentials: true }))
+  app.use(requireClientHeader)
   app.use(express.json())
   app.use(
     session({
@@ -27,7 +29,10 @@ export function createApp(db: Db, pool: pg.Pool): express.Express {
       saveUninitialized: false,
       cookie: {
         httpOnly: true,
-        sameSite: 'lax',
+        // In Produktion liegen Frontend (GitHub Pages) und Backend auf verschiedenen Sites:
+        // Cross-Site-fetch schickt das Cookie nur mit 'none' (erfordert secure). Den CSRF-Schutz
+        // übernimmt dann requireClientHeader.
+        sameSite: env.NODE_ENV === 'production' ? 'none' : 'lax',
         secure: env.NODE_ENV === 'production',
         maxAge: 1000 * 60 * 60 * 24 * 7,
       },
