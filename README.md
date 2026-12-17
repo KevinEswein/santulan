@@ -1,152 +1,43 @@
 # Santulan
 
-Eine App, die beim Vereinstraining Doppel- und Einzel-Spiele einteilt: Trainer wählen die
-anwesenden Spieler, legen eine Stärken-Reihenfolge fest, und die App teilt jede Runde fair auf die
-Felder auf (ausgeglichene Teamstärke, wechselnde Partner/Gegner).
+Eine App, die beim Vereinstraining Doppel- und Einzel-Spiele einteilt. Der Trainer wählt die
+anwesenden Spieler, legt eine Stärken-Reihenfolge fest, und die App teilt jede Runde fair auf die
+Felder auf (ausgeglichene Teamstärke, wechselnde Partner und Gegner).
 
-Das Projekt wird gerade von einer reinen Browser-App (lokal, kein Login) zu einer Mehr-Vereins-App
-mit eigenem Backend und Login umgebaut. Login/Rollen (Trainer/Member) sowie Mitgliederliste und
-Trainingstage liegen inzwischen in der Datenbank, nicht mehr nur im Browser. Nur der JSON-Import
-(Export funktioniert bereits) folgt noch in einer späteren Phase. Details und Hintergrund stehen in
-`SPEC.md` (ursprüngliche Spezifikation) und `CLAUDE.md` (Architektur- und Statusübersicht).
+Die App ist eine reine Browser-App ohne Backend, Datenbank oder Login und wird über GitHub Pages
+bereitgestellt. Alle Daten (Mitglieder, Trainingstage) liegen im `localStorage` des Browsers, in
+dem die App benutzt wird. Ein anderes Gerät oder ein anderer Browser sieht sie nicht. Als Backup
+und zum Umziehen auf ein anderes Gerät gibt es Export und Import als JSON-Datei (Reiter „Daten“).
+
+Details stehen in `SPEC.md` (Spezifikation) und `CLAUDE.md` (Architektur und Entscheidungen).
 
 ## Voraussetzungen
 
-- Node.js (getestet mit v24; v20+ sollte funktionieren)
-- [pnpm](https://pnpm.io/) — Version ist über `packageManager` im Root-`package.json` gepinnt,
-  `corepack enable` reicht meist aus, um die passende Version automatisch zu bekommen
-- Für das Backend zusätzlich: [Docker](https://www.docker.com/) (für eine lokale
-  PostgreSQL-Datenbank per `docker-compose`)
+- Node.js (getestet mit v24)
+- [pnpm](https://pnpm.io/). Die Version ist über `packageManager` in `package.json` festgelegt;
+  meist reicht `corepack enable`, um automatisch die passende zu bekommen.
 
-## Projektstruktur
-
-Dies ist ein pnpm-Workspace-Monorepo:
-
-```
-apps/frontend/        die Vue-App (das, was man im Training tatsächlich benutzt)
-apps/backend/         Express/PostgreSQL-Backend für Login & Mehr-Vereins-Betrieb (im Aufbau)
-packages/shared-types/ gemeinsames Datenmodell für Frontend und Backend
-```
-
-## Schnellstart
-
-Seit dem Login-Umbau braucht die App **immer** ein laufendes Backend + Datenbank — Login,
-Mitgliederliste und Trainingstage werden darüber gespeichert. Ohne Backend bleibt man dauerhaft auf
-dem Login-Bildschirm hängen.
+## Entwicklung
 
 ```bash
 pnpm install
-cp .env.example apps/backend/.env
-pnpm db:up        # startet lokale PostgreSQL per Docker
-pnpm db:migrate
-pnpm dev          # startet Backend + Frontend zusammen
+pnpm dev          # Entwicklungsserver, üblicherweise http://localhost:5173
+pnpm test         # alle Tests (Vitest)
+pnpm build        # Typprüfung + Produktions-Build nach dist/
+pnpm preview      # den Build lokal ansehen
+pnpm simulate     # Fairness-Simulation der SPEC.md-Szenarien, optional: -- --tolerance=<Punkte>
 ```
 
-Danach im Frontend (üblicherweise http://localhost:5173) mit einem per CLI angelegten Zugang
-einloggen — siehe "Registrierung (Verein, Trainer, Member)" unten, falls noch kein Zugang existiert.
+## Veröffentlichung (GitHub Pages)
 
-Zum Bauen für den produktiven Einsatz (einfach die `apps/frontend/dist/`-Dateien per Datei-Öffnen
-oder einem simplen Webserver bereitstellen):
+Jeder Push auf `main` startet `.github/workflows/deploy-pages.yml`: Tests, Build, Deployment von
+`dist/` auf GitHub Pages. Der Build nutzt relative Asset-Pfade (`base: './'` in
+`vite.config.ts`) und läuft daher unter jedem Unterpfad, z. B. `https://<user>.github.io/santulan/`.
 
-```bash
-pnpm --filter @santulan/frontend build
-```
+In den Repository-Einstellungen muss unter **Settings → Pages → Source** „GitHub Actions“
+ausgewählt sein.
 
-## Backend einzeln starten
+## Früheres Backend
 
-1. Umgebungsvariablen anlegen (einmalig, falls noch nicht geschehen):
-   ```bash
-   cp .env.example apps/backend/.env
-   ```
-2. Lokale PostgreSQL-Datenbank starten:
-   ```bash
-   pnpm db:up
-   ```
-3. Datenbank-Schema anlegen/aktualisieren:
-   ```bash
-   pnpm db:migrate
-   ```
-4. Backend starten:
-   ```bash
-   pnpm dev:backend
-   ```
-   Läuft dann auf http://localhost:3000. Login/Logout/Session (`/api/auth/*`), Mitglieder
-   (`/api/members`) und Trainingstage (`/api/training-days`) funktionieren bereits; nur der
-   JSON-Import (`/api/import`) kommt erst in einer späteren Phase (siehe `CLAUDE.md`, Abschnitt
-   "Project status").
-
-Frontend und Backend zusammen starten: `pnpm dev` (beides parallel).
-
-## Registrierung (Verein, Trainer, Member)
-
-Es gibt bewusst keine Selbstregistrierung und keine E-Mail-Bestätigung — Login erfolgt per Name +
-Passwort. Pro Verein gibt es genau zwei Logins: einen Trainer-Login (volle Rechte) und einen
-gemeinsamen Member-Login (kann die Einteilung nur einsehen, aber nichts ändern). Die Registrierung
-läuft in **3 getrennten Befehlen** (Backend muss laufen bzw. nur die Datenbank erreichbar sein):
-
-**1. Verein anlegen:**
-```bash
-pnpm --filter @santulan/backend run admin:create-club \
-  --name <Vereinsname>
-```
-
-**2. Trainer-Login für diesen Verein anlegen:**
-```bash
-pnpm --filter @santulan/backend run admin:create-trainer \
-  --club-name <Vereinsname> --username <Trainer-Loginname> --password <Trainer-Passwort>
-```
-
-**3. Member-Login für diesen Verein anlegen** (ein gemeinsamer Login für alle Mitglieder):
-```bash
-pnpm --filter @santulan/backend run admin:create-member \
-  --club-name <Vereinsname> --username <Member-Loginname> --password <Member-Passwort>
-```
-
-`<Vereinsname>` muss in Schritt 2 und 3 exakt dem in Schritt 1 angelegten Namen entsprechen — er
-ist pro Verein eindeutig (ein zweiter Verein mit demselben Namen wird abgelehnt). `<...-Loginname>`
-sind frei wählbare Login-Namen (keine E-Mail-Adresse nötig), z. B.:
-
-```bash
-pnpm --filter @santulan/backend run admin:create-club --name "SV Beispiel"
-pnpm --filter @santulan/backend run admin:create-trainer --club-name "SV Beispiel" --username trainer --password geheim123
-pnpm --filter @santulan/backend run admin:create-member --club-name "SV Beispiel" --username mitglieder --password geheim456
-```
-
-Ein zweiter Versuch, für denselben Verein nochmal dieselbe Rolle (Trainer oder Member) anzulegen,
-wird mit einer verständlichen Fehlermeldung abgelehnt.
-
-Danach mit diesen Zugangsdaten im Frontend einloggen. Ein zweiter Versuch, für denselben Verein
-nochmal dieselbe Rolle anzulegen, wird mit einer verständlichen Fehlermeldung abgelehnt.
-
-## Daten einsehen
-
-Um die Rohdaten direkt in der Datenbank zu prüfen (registrierte Vereine, Trainer- und
-Member-Logins, Mitglieder, Trainingstage), startet [Drizzle Studio](https://orm.drizzle.team/drizzle-studio/overview)
-— eine Web-Oberfläche zum Durchblättern aller Tabellen, braucht keine zusätzliche Installation:
-
-```bash
-pnpm --filter @santulan/backend run db:studio
-```
-
-Öffnet eine lokale Oberfläche im Browser mit allen Tabellen (`clubs`, `users` inkl. `role`-Spalte,
-`members`, `training_days`, `rounds`, `double_courts`). Braucht eine erreichbare, migrierte
-Postgres (siehe "Backend einzeln starten" oben).
-
-## Tests
-
-```bash
-pnpm test                                        # alles (Frontend + Backend)
-pnpm --filter @santulan/frontend test      # nur Frontend
-pnpm --filter @santulan/backend test       # nur Backend, braucht eine laufende, migrierte Postgres
-```
-
-## Build (alles)
-
-```bash
-pnpm build
-```
-
-## Weiterführende Doku
-
-- `SPEC.md` — die ursprüngliche Spezifikation (Datenmodell, Einteilungs-Algorithmus, Ablauf)
-- `CLAUDE.md` — aktueller Projektstatus, Architekturentscheidungen, Befehlsübersicht
+Eine Zwischenversion mit Express/PostgreSQL-Backend, Login und mehreren Vereinen liegt archiviert
+im Branch `archive/backend`. Sie wird nicht weiterentwickelt.

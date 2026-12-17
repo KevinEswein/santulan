@@ -1,7 +1,7 @@
 # Projekt: Badminton-Einteilung
 
 ## Ziel
-Eine Single-Page-App, die beim Vereinstraining Einzel- und Doppelspiele einteilt. Sie läuft nur lokal auf meinem Laptop im Browser. Kein Backend, keine Datenbank, kein Hosting, kein Login.
+Eine Single-Page-App, die beim Vereinstraining Einzel- und Doppelspiele einteilt. Sie läuft im Browser und wird als statische Seite über GitHub Pages bereitgestellt. Kein Backend, keine Datenbank, kein Login. Nur der Trainer nutzt die App; alle Daten liegen im localStorage seines Browsers.
 
 ## Tech-Stack
 - Vue 3 mit Composition API und `<script setup>`, TypeScript, Vite
@@ -75,4 +75,4 @@ Arbeite danach in Phasen und warte nach jeder Phase auf mein OK:
 3. Oberfläche für den kompletten Ablauf, Export und Import
 
 ## Nicht im Umfang
-Login, Ergebniserfassung, Hosting, Turniermodus, unterschiedliche Abstände zwischen den Spielstärken.
+Login, mehrere Vereine oder Nutzer, Abgleich der Daten zwischen Geräten, Ergebniserfassung, Turniermodus, unterschiedliche Abstände zwischen den Spielstärken.

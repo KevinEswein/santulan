@@ -1,9 +1,6 @@
-packages:
-  - 'apps/*'
-  - 'packages/*'
+# Kein Workspace (einzelnes Projekt) — die Datei hält nur die pnpm-Einstellungen, welche
+# Abhängigkeiten Build-Skripte ausführen dürfen.
 allowBuilds:
-  bcrypt: true
   esbuild: true
 onlyBuiltDependencies:
-  - bcrypt
   - esbuild

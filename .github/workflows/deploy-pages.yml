@@ -28,18 +28,17 @@ jobs:
           node-version: 24
           cache: pnpm
 
-      # Nur das Frontend und seine Workspace-Abhängigkeiten installieren (kein Backend/bcrypt).
-      - run: pnpm install --frozen-lockfile --filter "@santulan/frontend..."
+      - run: pnpm install --frozen-lockfile
 
-      - run: pnpm --filter @santulan/frontend test
+      - run: pnpm test
 
-      - run: pnpm --filter @santulan/frontend build
+      - run: pnpm build
 
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: apps/frontend/dist
+          path: dist
 
   deploy:
     needs: build

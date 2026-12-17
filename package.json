@@ -2,17 +2,38 @@
   "name": "santulan",
   "private": true,
   "version": "1.0.0",
+  "description": "Browser-App zur Einteilung von Badminton-Vereinstraining (ohne Backend, Daten im localStorage).",
+  "type": "module",
   "packageManager": "pnpm@11.21.0",
   "scripts": {
-    "dev:frontend": "pnpm --filter @santulan/frontend dev",
-    "dev:backend": "pnpm --filter @santulan/backend dev",
-    "dev": "concurrently -n frontend,backend -c blue,green \"pnpm run dev:frontend\" \"pnpm run dev:backend\"",
-    "build": "pnpm -r run build",
-    "test": "pnpm -r run test",
-    "db:up": "docker compose up -d postgres",
-    "db:migrate": "pnpm --filter @santulan/backend run db:migrate"
+    "dev": "vite",
+    "build": "vue-tsc -b && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "simulate": "tsx scripts/simulate.ts"
+  },
+  "dependencies": {
+    "pinia": "^4.1.0",
+    "pinia-plugin-persistedstate": "^4.7.1",
+    "vue": "^3.5.45",
+    "vuedraggable": "^4.1.0",
+    "zod": "^3.24.1"
   },
   "devDependencies": {
-    "concurrently": "^9.1.0"
+    "@pinia/testing": "^2.0.2",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.6",
+    "@vitejs/plugin-vue": "^6.0.11",
+    "@vue/test-utils": "^2.6.0",
+    "autoprefixer": "^10.6.2",
+    "jsdom": "^31.0.1",
+    "postcss": "^8.5.33",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.1",
+    "vue-tsc": "^3.3.14"
   }
 }
