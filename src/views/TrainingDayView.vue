@@ -59,7 +59,7 @@ const canUndo = computed(
 </script>
 
 <template>
-  <div class="mx-auto max-w-4xl space-y-6 p-4">
+  <div class="mx-auto max-w-4xl space-y-6 p-5 sm:p-6">
     <section v-if="!trainingDay.current" class="rounded-xl border border-slate-300 bg-white p-4">
       <h2 class="mb-3 text-lg font-semibold">Neuer Trainingstag</h2>
       <form class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end" @submit.prevent="startDay">
@@ -89,7 +89,7 @@ const canUndo = computed(
 
     <template v-else>
       <section
-        class="flex flex-col gap-3 rounded-xl border border-slate-300 bg-white p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
+        class="-mx-5 -mt-5 flex flex-col gap-3 border-b border-slate-300 bg-white px-5 py-4 sm:m-0 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:rounded-xl sm:border sm:p-4"
       >
         <div>
           <p class="font-semibold">Trainingstag {{ trainingDay.current.date }}</p>

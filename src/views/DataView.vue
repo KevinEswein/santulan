@@ -59,7 +59,7 @@ async function onImportFile(event: Event) {
 </script>
 
 <template>
-  <div class="mx-auto max-w-2xl space-y-6 p-4">
+  <div class="mx-auto max-w-2xl space-y-6 p-5 sm:p-6">
     <h2 class="text-lg font-semibold">Daten</h2>
 
     <p class="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">

@@ -88,7 +88,7 @@ const roundSummaries = computed(() => {
 </script>
 
 <template>
-  <div class="mx-auto max-w-4xl space-y-4 p-4" @click="selectedId = null">
+  <div class="mx-auto max-w-4xl space-y-4 p-5 sm:p-6" @click="selectedId = null">
     <h2 class="text-lg font-semibold">Tagesübersicht</h2>
     <p v-if="!day" class="text-slate-500">Es läuft aktuell kein Trainingstag.</p>
     <template v-else>
