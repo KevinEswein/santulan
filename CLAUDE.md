@@ -112,7 +112,10 @@ implementation began — treat them as binding, not as open questions:
 - Tailwind CSS v4 is wired through `@tailwindcss/postcss` in `vite.config.ts`'s `css.postcss`
   block (no separate `tailwind.config.*`); `src/style.css` is `@import 'tailwindcss';` plus one
   base-layer rule giving enabled buttons `cursor: pointer` (Tailwind v4's preflight resets buttons
-  to the default cursor) — don't add `cursor-pointer` to individual buttons.
+  to the default cursor) — don't add `cursor-pointer` to individual buttons. It also bumps all
+  font sizes one step on mobile (below `sm`/40rem) by overriding Tailwind's `--text-*` theme
+  variables plus `body` font-size in a media query (user request: readability in the gym) — so
+  on mobile `text-sm` renders at 1rem etc.; keep using the normal `text-*` classes.
 
 ## Current architecture (Phase 2)
 
