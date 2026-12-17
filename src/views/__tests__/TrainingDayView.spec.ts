@@ -35,18 +35,32 @@ describe('TrainingDayView (Integration)', () => {
     expect(trainingDay.current).not.toBeNull()
     await nextTick()
 
-    // Schritt 1-2: alle 11 Mitglieder als Schaltflächen anklicken -> Stärken-Reihenfolge.
-    const rosterSection = wrapper.findAll('section').find((s) => s.text().includes('Anwesende'))!
-    const rosterButtons = rosterSection
-      .findAll('button')
-      .filter((b) => b.attributes('type') !== 'submit')
-    expect(rosterButtons).toHaveLength(11)
-    for (const button of rosterButtons) {
-      await button.trigger('click')
+    // Schritt 1-2: eine einzige Liste. Alle 11 Mitglieder stehen zunächst als nicht anwesend
+    // darunter; jedes Antippen hängt den Spieler an die (grün markierte) Stärken-Reihenfolge an.
+    const absentButtons = () => wrapper.find('[data-testid="absent-members"]').findAll('button')
+    const strengthRows = () =>
+      wrapper.find('[data-testid="strength-order"]').findAll('.bg-emerald-600')
+    expect(absentButtons()).toHaveLength(11)
+    expect(strengthRows()).toHaveLength(0)
+    for (let i = 0; i < 11; i++) {
+      // Immer den obersten verbliebenen antippen -> Reihenfolge entspricht der Anlege-Reihenfolge.
+      await absentButtons()[0].trigger('click')
     }
-    expect(trainingDay.current?.strengthOrder).toHaveLength(11)
+    expect(trainingDay.current?.strengthOrder).toEqual(ids)
     await nextTick()
-    expect(wrapper.text()).toContain('11.')
+    // Jeder Spieler steht genau einmal auf dem Bildschirm (keine zweite Liste mehr).
+    expect(wrapper.find('[data-testid="absent-members"]').exists()).toBe(false)
+    expect(strengthRows()).toHaveLength(11)
+    expect(strengthRows()[10].text()).toContain('11.')
+    expect(strengthRows()[10].text()).toContain('Spieler 11')
+
+    // Entfernen über ✕ schiebt den Spieler zurück unter die Liste, erneutes Antippen hängt ihn
+    // wieder hinten an.
+    await strengthRows()[10].find('button').trigger('click')
+    expect(trainingDay.current?.strengthOrder).toEqual(ids.slice(0, 10))
+    expect(absentButtons()).toHaveLength(1)
+    await absentButtons()[0].trigger('click')
+    expect(trainingDay.current?.strengthOrder).toEqual(ids)
 
     expect(wrapper.text()).toContain('Einzel & Pause')
     // SPEC.md-Beispiel: 11 Spieler auf 3 Feldern -> 2 Doppel, 1 Einzel, 1 Pause.
@@ -88,7 +102,7 @@ describe('TrainingDayView (Integration)', () => {
 
     // Schritt 8: zwei Spieler antippen, um sie zu tauschen (Pause gegen Doppel-Spieler).
     // Wichtig: nur innerhalb der "Vorschlag"-Sektion suchen — derselbe Name steht z. B. auch in
-    // der (deaktivierten) Mitglieder-Rangliste darüber, exakter Text wegen "Spieler 1" vs. "Spieler 10/11".
+    // der (gesperrten) Anwesenheitsliste darüber, exakter Text wegen "Spieler 1" vs. "Spieler 10/11".
     const pausedId = roundDraft.pausedIds[0]
     const doublesId = roundDraft.doublesCourts![0].teamA[0]
     const proposalSection = wrapper.findAll('section').find((s) => s.text().includes('Vorschlag'))!

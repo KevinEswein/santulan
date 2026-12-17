@@ -2,8 +2,7 @@
 import { computed, ref } from 'vue'
 import { useTrainingDayStore } from '@/stores/trainingDay'
 import { useRoundDraftStore } from '@/stores/roundDraft'
-import MemberRoster from '@/components/MemberRoster.vue'
-import StrengthOrderList from '@/components/StrengthOrderList.vue'
+import AttendanceList from '@/components/AttendanceList.vue'
 import PauseSinglesPicker from '@/components/PauseSinglesPicker.vue'
 import RoundProposal from '@/components/RoundProposal.vue'
 
@@ -94,17 +93,14 @@ const canUndo = computed(
       >
         <div>
           <p class="font-semibold">Trainingstag {{ trainingDay.current.date }}</p>
-          <p class="text-sm text-slate-500">
-            {{ trainingDay.current.rounds.length }} bestätigte Runde(n)
-          </p>
         </div>
-        <label class="flex items-center gap-2 text-sm">
+        <label class="flex items-center gap-2 text-md">
           Felder
           <input
             :value="trainingDay.current.fieldCount"
             type="number"
             min="1"
-            class="w-20 rounded-lg border border-slate-300 px-2 py-1"
+            class="w-10 h-10 rounded-lg border border-slate-300 px-2 py-1"
             @change="onFieldCountChange"
           />
         </label>
@@ -128,8 +124,7 @@ const canUndo = computed(
       </section>
       <p v-if="actionError" class="text-red-600">{{ actionError }}</p>
 
-      <MemberRoster />
-      <StrengthOrderList />
+      <AttendanceList />
 
       <PauseSinglesPicker v-if="roundDraft.doublesCourts === null" />
       <RoundProposal v-else />

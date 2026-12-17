@@ -178,9 +178,14 @@ implementation began — treat them as binding, not as open questions:
   - `retry()` passes `[...discardedProposals, doublesCourts]` as the new discarded set — each
     further retry remembers *all* previous attempts this round, not just the last one (this is
     what Phase 2's anti-oscillation guarantee in `scheduleDoubles` relies on).
-- **vuedraggable** (`StrengthOrderList.vue`) — SPEC.md itself names drag-and-drop as a
-  pre-approved reason to add a library; hand-rolling touch-friendly reordering correctly is the
-  part not worth re-doing.
+- **One combined attendance list (`AttendanceList.vue`)** — by user decision (2026-12-17) there is
+  no separate member-button grid above a strength-order list anymore (on a phone that showed every
+  player twice). One vertical list: on top the present players in strength order (green, numbered,
+  draggable via **vuedraggable**, removable only via ✕ so a tap while sorting on a phone can't
+  remove anyone), below it the remaining active members as white rows; tapping one appends it as
+  weakest present player. Locked (disabled) once "Einteilung starten" ran, like before.
+  vuedraggable itself: SPEC.md names drag-and-drop as a pre-approved reason to add a library;
+  hand-rolling touch-friendly reordering correctly is the part not worth re-doing.
 - **Export/import (`DataView.vue`)**: export serializes `AppData` from both stores. Import goes
   through `parseAppData()` in `src/types/validation.ts`, which returns `{ ok, data } | { ok:
   false, message }` (same no-throw pattern as `computeAttendanceSplit`): zod shape check, then
@@ -208,9 +213,9 @@ implementation began — treat them as binding, not as open questions:
   tests: (1) `.trigger('click')` on a `type="submit"` button does **not** fire the form's `submit`
   event in jsdom the way a real/trusted click does — trigger `'submit'` on the `<form>` element
   itself instead; (2) querying `wrapper.findAll('button')` across the whole mounted tree is
-  unreliable once multiple sections repeat the same player name (e.g. the Mitglieder-roster
-  button and the Vorschlag's swap button both say "Spieler 3") — scope the query to the specific
-  `<section>` first.
+  unreliable once multiple sections repeat the same player name (e.g. the attendance list and
+  the Vorschlag's swap button both say "Spieler 3") — scope the query to the specific `<section>`
+  (or the `data-testid` containers in `AttendanceList.vue`) first.
 
 ## Key structural rules from SPEC.md
 
