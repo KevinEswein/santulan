@@ -110,7 +110,9 @@ implementation began — treat them as binding, not as open questions:
   synchronous — tests that mutate a store and then simulate a reload (a second `freshPinia()`)
   must `await nextTick()` first (see the existing store tests for the pattern).
 - Tailwind CSS v4 is wired through `@tailwindcss/postcss` in `vite.config.ts`'s `css.postcss`
-  block (no separate `tailwind.config.*`); `src/style.css` is just `@import 'tailwindcss';`.
+  block (no separate `tailwind.config.*`); `src/style.css` is `@import 'tailwindcss';` plus one
+  base-layer rule giving enabled buttons `cursor: pointer` (Tailwind v4's preflight resets buttons
+  to the default cursor) — don't add `cursor-pointer` to individual buttons.
 
 ## Current architecture (Phase 2)
 
