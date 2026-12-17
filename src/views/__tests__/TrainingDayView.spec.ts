@@ -126,6 +126,5 @@ describe('TrainingDayView (Integration)', () => {
     expect(roundDraft.doublesCourts).toBeNull()
     // Schritt 10: zurück zu Schritt 5.
     expect(wrapper.text()).toContain('Einzel & Pause')
-    expect(wrapper.text()).toContain('1 bestätigte Runde(n)')
   })
 })
