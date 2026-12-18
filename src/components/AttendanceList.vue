@@ -159,7 +159,7 @@ function addMember() {
       Noch keine Mitglieder angelegt.
     </p>
 
-    <form class="mt-4 flex gap-2" @submit.prevent="addMember">
+    <form class="mr-20 mt-4 flex gap-2 sm:mr-0" @submit.prevent="addMember">
       <input
         v-model="newName"
         type="text"
