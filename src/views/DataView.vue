@@ -84,7 +84,14 @@ async function onImportFile(event: Event) {
       <p class="mb-3 text-sm text-slate-500">
         Lädt ein zuvor exportiertes Backup. Ersetzt nach Rückfrage alle Daten in diesem Browser.
       </p>
-      <input type="file" accept="application/json,.json" @change="onImportFile" />
+      <!-- Das native Datei-Feld lässt sich kaum gestalten: unsichtbar machen und über das Label
+           als Button auslösen (sr-only statt hidden, damit es per Tastatur erreichbar bleibt). -->
+      <label
+        class="inline-block cursor-pointer rounded-lg bg-slate-800 px-4 py-2 text-white focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-slate-800"
+      >
+        Aus JSON importieren
+        <input type="file" accept="application/json,.json" class="sr-only" @change="onImportFile" />
+      </label>
       <p v-if="importError" class="mt-2 text-red-600">{{ importError }}</p>
       <p v-if="importSuccess" class="mt-2 text-emerald-700">{{ importSuccess }}</p>
     </section>
