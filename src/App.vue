@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useTrainingDayStore } from '@/stores/trainingDay'
 import TrainingDayView from '@/views/TrainingDayView.vue'
 import DayOverviewView from '@/views/DayOverviewView.vue'
@@ -16,6 +16,17 @@ const tabs: { id: Tab; label: string }[] = [
 const tab = ref<Tab>('training')
 const trainingDay = useTrainingDayStore()
 
+// Auf dem Handy gibt es die untere Navigation erst, wenn ein Trainingstag läuft (am Desktop
+// bleibt die obere Leiste immer sichtbar).
+const hasRunningDay = computed(() => trainingDay.current !== null)
+
+// Endet der Tag (oder ersetzt ein Import ihn durch keinen laufenden), wäre man auf dem Handy
+// ohne Navigation in einem anderen Reiter gefangen: dann zurück zum Startbildschirm.
+watch(hasRunningDay, (running) => {
+  const desktop = window.matchMedia('(min-width: 40rem)').matches
+  if (!running && !desktop) tab.value = 'training'
+})
+
 function formatDate(isoDate: string): string {
   const [year, month, day] = isoDate.split('-').map(Number)
   const date = new Date(year, month - 1, day)
@@ -27,11 +38,15 @@ function formatDate(isoDate: string): string {
 
 <template>
   <div
-    class="min-h-screen pb-24 text-slate-900 sm:pb-0"
-    :class="tab === 'training' && !trainingDay.current ? 'bg-white' : 'bg-slate-100'"
+    class="min-h-screen text-slate-900 sm:pb-0"
+    :class="[
+      hasRunningDay ? 'pb-24' : 'pb-0',
+      tab === 'training' && !hasRunningDay ? 'bg-white' : 'bg-slate-100',
+    ]"
   >
     <nav
-      class="fixed inset-x-0 bottom-0 z-10 flex border-t border-slate-300 bg-white sm:static sm:items-center sm:justify-between sm:gap-x-2 sm:border-b sm:border-t-0 sm:px-4 sm:py-2"
+      class="fixed inset-x-0 bottom-0 z-10 border-t border-slate-300 bg-white sm:static sm:items-center sm:justify-between sm:gap-x-2 sm:border-b sm:border-t-0 sm:px-4 sm:py-2"
+      :class="hasRunningDay ? 'flex' : 'hidden sm:flex'"
     >
       <div class="flex w-full sm:w-auto sm:flex-wrap sm:gap-2">
         <button

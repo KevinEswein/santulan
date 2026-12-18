@@ -65,12 +65,12 @@ const canUndo = computed(
   <div class="mx-auto max-w-4xl space-y-6 p-5 sm:p-6">
     <!--
       Startbildschirm: keine Kachel (App.vue färbt den Hintergrund dafür weiß). Auf dem Handy
-      vertikal mittig im Bereich über der unteren Navigation, damit der Daumen die Bedienelemente
-      erreicht: 100dvh minus Platz für die Navigation (pb-24 in App.vue) und das p-5 hier.
+      vertikal mittig, damit der Daumen die Bedienelemente erreicht. Die untere Navigation ist
+      hier ausgeblendet (App.vue), daher nur 100dvh minus das p-5 dieses Containers.
     -->
     <section
       v-if="!trainingDay.current"
-      class="flex min-h-[calc(100dvh-8.5rem)] flex-col items-center justify-center gap-6 text-center sm:min-h-0 sm:items-start sm:text-left"
+      class="flex min-h-[calc(100dvh-2.5rem)] flex-col items-center justify-center gap-6 text-center sm:min-h-0 sm:items-start sm:text-left"
     >
       <h2 class="text-xl font-semibold">Neuer Trainingstag</h2>
       <form
