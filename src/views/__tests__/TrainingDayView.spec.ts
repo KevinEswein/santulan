@@ -80,7 +80,11 @@ describe('TrainingDayView (Integration)', () => {
     // Schritt 6: Einteilung starten.
     await startButton.trigger('click')
     await nextTick()
-    expect(wrapper.text()).toContain('Vorschlag')
+    // Exakter Überschriften-Vergleich: "Einteilung" steckt auch im Button "Einteilung starten".
+    const proposalSection = wrapper
+      .findAll('section')
+      .find((s) => s.find('h2').exists() && s.find('h2').text() === 'Einteilung')!
+    expect(proposalSection).toBeDefined()
     expect(roundDraft.doublesCourts).toHaveLength(2)
 
     // Kein Spieler doppelt und keiner fehlt im Vorschlag + Pause/Einzel.
@@ -92,20 +96,19 @@ describe('TrainingDayView (Integration)', () => {
     expect(new Set(used)).toEqual(new Set(ids))
     expect(used).toHaveLength(11)
 
-    // Schritt 7: Retry liefert einen anderen Vorschlag.
+    // Schritt 7: "Neue Einteilung" (Retry) liefert einen anderen Vorschlag.
     const beforeRetry = JSON.stringify(roundDraft.doublesCourts)
-    const retryButton = wrapper.findAll('button').find((b) => b.text() === 'Retry')!
+    const retryButton = wrapper.findAll('button').find((b) => b.text() === 'Neue Einteilung')!
     await retryButton.trigger('click')
     await nextTick()
     expect(JSON.stringify(roundDraft.doublesCourts)).not.toBe(beforeRetry)
     expect(roundDraft.discardedProposals).toHaveLength(1)
 
     // Schritt 8: zwei Spieler antippen, um sie zu tauschen (Pause gegen Doppel-Spieler).
-    // Wichtig: nur innerhalb der "Vorschlag"-Sektion suchen — derselbe Name steht z. B. auch in
+    // Wichtig: nur innerhalb der "Einteilung"-Sektion suchen — derselbe Name steht z. B. auch in
     // der (gesperrten) Anwesenheitsliste darüber, exakter Text wegen "Spieler 1" vs. "Spieler 10/11".
     const pausedId = roundDraft.pausedIds[0]
     const doublesId = roundDraft.doublesCourts![0].teamA[0]
-    const proposalSection = wrapper.findAll('section').find((s) => s.text().includes('Vorschlag'))!
     const findButtonByPlayer = (id: string) => {
       const label = `Spieler ${ids.indexOf(id) + 1}`
       return proposalSection.findAll('button').find((b) => b.text().trim() === label)
