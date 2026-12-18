@@ -64,8 +64,7 @@ async function onImportFile(event: Event) {
 
     <p class="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
       Alle Daten liegen nur in diesem Browser auf diesem Gerät. Ein anderes Gerät oder ein anderer
-      Browser sieht sie nicht, und das Löschen der Browserdaten entfernt sie. Exportiere deshalb
-      regelmäßig ein Backup.
+      Browser sieht sie nicht, und das Löschen der Browserdaten entfernt sie.
     </p>
 
     <section class="rounded-xl border border-slate-300 bg-white p-4">
@@ -75,21 +74,21 @@ async function onImportFile(event: Event) {
         als JSON-Datei (Backup).
       </p>
       <button type="button" class="rounded-lg bg-slate-800 px-4 py-2 text-white" @click="exportData">
-        Als JSON exportieren
+        Daten als JSON exportieren
       </button>
     </section>
 
     <section class="rounded-xl border border-slate-300 bg-white p-4">
       <h3 class="mb-2 font-medium">Import</h3>
       <p class="mb-3 text-sm text-slate-500">
-        Lädt ein zuvor exportiertes Backup. Ersetzt nach Rückfrage alle Daten in diesem Browser.
+        Lädt ein zuvor exportiertes Backup. Ersetzt nach Rückfrage alle Trainingsdaten in diesem Browser.
       </p>
       <!-- Das native Datei-Feld lässt sich kaum gestalten: unsichtbar machen und über das Label
            als Button auslösen (sr-only statt hidden, damit es per Tastatur erreichbar bleibt). -->
       <label
         class="inline-block cursor-pointer rounded-lg bg-slate-800 px-4 py-2 text-white focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-slate-800"
       >
-        Aus JSON importieren
+        Daten als JSON importieren
         <input type="file" accept="application/json,.json" class="sr-only" @change="onImportFile" />
       </label>
       <p v-if="importError" class="mt-2 text-red-600">{{ importError }}</p>
