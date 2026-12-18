@@ -127,4 +127,34 @@ describe('TrainingDayView (Integration)', () => {
     // Schritt 10: zurück zu Schritt 5.
     expect(wrapper.text()).toContain('Einzel & Pause')
   })
+
+  it('beendet den Trainingstag erst nach Bestätigung im Dialog', async () => {
+    const trainingDay = useTrainingDayStore()
+    trainingDay.startDay('2026-11-19', 3)
+    const wrapper = mount(TrainingDayView)
+    const dialog = () => wrapper.find('[data-testid="confirm-dialog"]')
+    const endButton = () => wrapper.findAll('button').find((b) => b.text().includes('beenden'))!
+
+    expect(dialog().exists()).toBe(false)
+
+    // Abbrechen: Dialog verschwindet, Tag läuft weiter.
+    await endButton().trigger('click')
+    expect(dialog().text()).toContain('Trainingstag wirklich beenden?')
+    await dialog().findAll('button').find((b) => b.text() === 'Abbrechen')!.trigger('click')
+    expect(dialog().exists()).toBe(false)
+    expect(trainingDay.current).not.toBeNull()
+
+    // Escape bricht ebenfalls ab.
+    await endButton().trigger('click')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await nextTick()
+    expect(dialog().exists()).toBe(false)
+    expect(trainingDay.current).not.toBeNull()
+
+    // Ja: Tag wird beendet.
+    await endButton().trigger('click')
+    await dialog().findAll('button').find((b) => b.text() === 'Ja')!.trigger('click')
+    expect(trainingDay.current).toBeNull()
+    expect(trainingDay.finished).toHaveLength(1)
+  })
 })

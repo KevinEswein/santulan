@@ -5,6 +5,7 @@ import { useRoundDraftStore } from '@/stores/roundDraft'
 import AttendanceList from '@/components/AttendanceList.vue'
 import PauseSinglesPicker from '@/components/PauseSinglesPicker.vue'
 import RoundProposal from '@/components/RoundProposal.vue'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 
 const trainingDay = useTrainingDayStore()
 const roundDraft = useRoundDraftStore()
@@ -13,6 +14,7 @@ const newDate = ref(new Date().toISOString().slice(0, 10))
 const newFieldCount = ref(3)
 const startError = ref('')
 const actionError = ref('')
+const confirmingFinish = ref(false)
 
 function startDay() {
   startError.value = ''
@@ -24,6 +26,7 @@ function startDay() {
 }
 
 function finishDay() {
+  confirmingFinish.value = false
   actionError.value = ''
   try {
     trainingDay.finishDay()
@@ -116,7 +119,7 @@ const canUndo = computed(
           <button
             type="button"
             class="rounded-lg bg-red-800 px-3 py-2 text-sm text-white hover:bg-red-900"
-            @click="finishDay"
+            @click="confirmingFinish = true"
           >
             Trainingstag<br class="sm:hidden" />
             beenden
@@ -124,6 +127,12 @@ const canUndo = computed(
         </div>
       </section>
       <p v-if="actionError" class="text-red-600">{{ actionError }}</p>
+      <ConfirmDialog
+        v-if="confirmingFinish"
+        message="Trainingstag wirklich beenden?"
+        @confirm="finishDay"
+        @cancel="confirmingFinish = false"
+      />
 
       <AttendanceList />
 
