@@ -26,16 +26,16 @@ function formatDate(isoDate: string): string {
 </script>
 
 <template>
-  <div class="min-h-screen bg-slate-100 pb-20 text-slate-900 sm:pb-0">
+  <div class="min-h-screen bg-slate-100 pb-24 text-slate-900 sm:pb-0">
     <nav
-      class="fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-x-2 border-t border-slate-300 bg-white px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 sm:static sm:border-b sm:border-t-0 sm:px-4 sm:py-2"
+      class="fixed inset-x-0 bottom-0 z-10 flex border-t border-slate-300 bg-white sm:static sm:items-center sm:justify-between sm:gap-x-2 sm:border-b sm:border-t-0 sm:px-4 sm:py-2"
     >
-      <div class="flex w-full gap-2 sm:w-auto sm:flex-wrap">
+      <div class="flex w-full sm:w-auto sm:flex-wrap sm:gap-2">
         <button
           v-for="t in tabs"
           :key="t.id"
           type="button"
-          class="flex-1 rounded-lg px-3 py-2 text-base font-medium sm:flex-none sm:px-4 sm:text-lg"
+          class="flex-1 px-3 pb-[max(1.125rem,env(safe-area-inset-bottom))] pt-[1.125rem] text-base font-medium sm:flex-none sm:rounded-lg sm:px-4 sm:py-2 sm:text-lg"
           :class="tab === t.id ? 'bg-slate-800 text-white' : 'text-slate-600 hover:bg-slate-100'"
           @click="tab = t.id"
         >
