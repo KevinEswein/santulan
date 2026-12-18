@@ -17,7 +17,7 @@ export function computeAttendanceSplit(attendeeCount: number, fieldCount: number
   if (attendeeCount < 2) {
     return {
       ok: false,
-      message: `Mit ${attendeeCount} ${attendeeCount === 1 ? 'Anwesendem' : 'Anwesenden'} kann heute nicht gespielt werden — es werden mindestens 2 Spieler benötigt.`,
+      message: `Mit ${attendeeCount} ${attendeeCount === 1 ? 'Anwesendem' : 'Anwesenden'} kann heute nicht gespielt werden. Es werden mindestens 2 Spieler benötigt.`,
     }
   }
   if (fieldCount < 1) {

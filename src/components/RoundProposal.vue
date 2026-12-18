@@ -54,9 +54,9 @@ function onPlayerClick(id: string) {
 
 <template>
   <section v-if="roundDraft.doublesCourts">
-    <h2 class="mb-2 text-lg font-semibold">Vorschlag</h2>
+    <h2 class="mb-2 text-lg font-semibold">Einteilung</h2>
     <p class="mb-3 text-sm text-slate-500">
-      Zum Tauschen zwei Spieler antippen — auch über Doppel, Einzel und Pause hinweg.
+      Zum Tauschen zwei Spieler antippen.
     </p>
 
     <div class="grid gap-3 sm:grid-cols-2">
@@ -141,14 +141,14 @@ function onPlayerClick(id: string) {
     <div class="mt-4 flex flex-col gap-3 sm:flex-row">
       <button
         type="button"
-        class="rounded-lg bg-slate-700 px-4 py-2 text-white sm:flex-none"
+        class="rounded-lg bg-slate-700 px-4 py-3 text-white sm:flex-none"
         @click="roundDraft.retry()"
       >
-        Retry
+        Neue Einteilung
       </button>
       <button
         type="button"
-        class="rounded-lg bg-emerald-600 px-4 py-2 text-white sm:flex-none"
+        class="rounded-lg bg-emerald-600 px-4 py-3 text-white sm:flex-none"
         @click="onConfirm"
       >
         Runde bestätigen
