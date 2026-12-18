@@ -26,7 +26,10 @@ function formatDate(isoDate: string): string {
 </script>
 
 <template>
-  <div class="min-h-screen bg-slate-100 pb-24 text-slate-900 sm:pb-0">
+  <div
+    class="min-h-screen pb-24 text-slate-900 sm:pb-0"
+    :class="tab === 'training' && !trainingDay.current ? 'bg-white' : 'bg-slate-100'"
+  >
     <nav
       class="fixed inset-x-0 bottom-0 z-10 flex border-t border-slate-300 bg-white sm:static sm:items-center sm:justify-between sm:gap-x-2 sm:border-b sm:border-t-0 sm:px-4 sm:py-2"
     >
