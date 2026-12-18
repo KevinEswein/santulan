@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { useTrainingDayStore } from '@/stores/trainingDay'
 import { useRoundDraftStore } from '@/stores/roundDraft'
 import AttendanceList from '@/components/AttendanceList.vue'
@@ -46,31 +46,18 @@ function onFieldCountChange(event: Event) {
     actionError.value = error instanceof Error ? error.message : String(error)
   }
 }
-
-function undoLastRound() {
-  actionError.value = ''
-  try {
-    trainingDay.undoLastRound()
-  } catch (error) {
-    actionError.value = error instanceof Error ? error.message : String(error)
-  }
-}
-
-const canUndo = computed(
-  () => roundDraft.doublesCourts === null && (trainingDay.current?.rounds.length ?? 0) > 0,
-)
 </script>
 
 <template>
   <div class="mx-auto max-w-4xl space-y-6 p-5 sm:p-6">
     <!--
       Startbildschirm: keine Kachel (App.vue färbt den Hintergrund dafür weiß). Auf dem Handy
-      vertikal mittig im Bereich über der unteren Navigation, damit der Daumen die Bedienelemente
-      erreicht: 100dvh minus Platz für die Navigation (pb-24 in App.vue) und das p-5 hier.
+      vertikal mittig, damit der Daumen die Bedienelemente erreicht. Die untere Navigation ist
+      hier ausgeblendet (App.vue), daher nur 100dvh minus das p-5 dieses Containers.
     -->
     <section
       v-if="!trainingDay.current"
-      class="flex min-h-[calc(100dvh-8.5rem)] flex-col items-center justify-center gap-6 text-center sm:min-h-0 sm:items-start sm:text-left"
+      class="flex min-h-[calc(100dvh-2.5rem)] flex-col items-center justify-center gap-6 text-center sm:min-h-0 sm:items-start sm:text-left"
     >
       <h2 class="text-xl font-semibold">Neuer Trainingstag</h2>
       <form
@@ -112,10 +99,7 @@ const canUndo = computed(
         class="-mx-5 -mt-5 grid grid-cols-[1fr_auto] items-center gap-3 border-b border-slate-300 bg-white px-5 py-4 sm:m-0 sm:flex sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:rounded-xl sm:border sm:p-4"
       >
         <div>
-          <p class="font-semibold">
-            Trainingstag<br class="sm:hidden" />
-            {{ trainingDay.current.date }}
-          </p>
+          <p class="font-semibold">Trainingstag {{ trainingDay.current.date }}</p>
         </div>
         <label class="flex items-center gap-2 text-md">
           Felder
@@ -129,20 +113,11 @@ const canUndo = computed(
         </label>
         <div class="col-start-2 row-span-2 row-start-1 flex flex-col gap-2 sm:flex-row">
           <button
-            v-if="canUndo"
-            type="button"
-            class="rounded-lg border border-slate-400 px-3 py-3 text-sm"
-            @click="undoLastRound"
-          >
-            Letzte Runde rückgängig
-          </button>
-          <button
             type="button"
             class="rounded-lg bg-red-800 px-3 py-3 text-sm text-white hover:bg-red-900"
             @click="confirmingFinish = true"
           >
-            <!-- Umbruch nur ohne "Letzte Runde rückgängig": daneben ist die Spalte ohnehin breit genug. -->
-            Trainingstag<br v-if="!canUndo" class="sm:hidden" />
+            Trainingstag<br class="sm:hidden" />
             beenden
           </button>
         </div>

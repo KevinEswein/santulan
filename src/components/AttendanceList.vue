@@ -152,9 +152,14 @@ function addMember() {
         v-model="newName"
         type="text"
         placeholder="Neues Mitglied"
-        class="flex-1 rounded-lg border border-slate-300 px-3 py-2"
+        class="min-w-0 flex-1 text-ellipsis rounded-lg border border-slate-300 px-3 py-2 placeholder:text-ellipsis"
       />
-      <button type="submit" class="rounded-lg bg-slate-800 px-4 py-2 text-white">Anlegen</button>
+      <!-- min-w-0: ein Textfeld hat sonst eine Mindestbreite von ~20 Zeichen und schiebt den
+           Button auf schmalen Handys über den Rand; so schrumpft stattdessen das Feld und der
+           Platzhalter wird mit "…" abgekürzt. -->
+      <button type="submit" class="shrink-0 rounded-lg bg-slate-800 px-4 py-2 text-white">
+        Anlegen
+      </button>
     </form>
     <p v-if="error" class="mt-2 text-red-600">{{ error }}</p>
   </section>
