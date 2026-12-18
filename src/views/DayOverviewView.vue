@@ -201,7 +201,7 @@ const roundSummaries = computed(() => {
               class="flex items-center gap-3 whitespace-nowrap px-3 py-2 text-sm text-slate-500"
             >
               <span class="w-14 shrink-0 text-xs font-semibold">Pause</span>
-              <span
+              <span class="flex-1 text-center text-slate-400"
                 ><template v-for="(p, i) in summary.pausedPlayers" :key="p.id"
                   ><HighlightableName
                     :id="p.id"
