@@ -90,11 +90,19 @@ function addMember() {
       umsortieren, mit ✕ entfernen.
     </p>
 
+    <!-- Rechter Außenabstand (nur mobil) bei beiden Listen: rechts bleibt ein freier Streifen zum
+         Scrollen, damit ein Wischen nicht versehentlich eine Kachel verschiebt oder antippt. -->
+    <!-- Gezogene Kachel dunkler grün (SortableJS-Klassen: gewählt, Platzhalter, mitgezogene Kopie).
+         Je genau eine Klasse, SortableJS kann keine Klassenliste; "!" weil die Kachel selbst
+         schon bg-emerald-600 trägt. -->
     <draggable
       v-model="order"
       :item-key="(id: string) => id"
       :disabled="locked"
-      class="flex flex-col gap-1"
+      chosen-class="bg-emerald-800!"
+      ghost-class="bg-emerald-800!"
+      drag-class="bg-emerald-800!"
+      class="mr-20 flex flex-col gap-1 sm:mr-0"
       data-testid="strength-order"
     >
       <template #item="{ element, index }">
@@ -129,7 +137,11 @@ function addMember() {
       </template>
     </draggable>
 
-    <div v-if="absentMembers.length > 0" class="mt-1 flex flex-col gap-1" data-testid="absent-members">
+    <div
+      v-if="absentMembers.length > 0"
+      class="mr-20 mt-1 flex flex-col gap-1 sm:mr-0"
+      data-testid="absent-members"
+    >
       <button
         v-for="member in absentMembers"
         :key="member.id"
@@ -147,7 +159,7 @@ function addMember() {
       Noch keine Mitglieder angelegt.
     </p>
 
-    <form class="mt-4 flex gap-2" @submit.prevent="addMember">
+    <form class="mr-20 mt-4 flex gap-2 sm:mr-0" @submit.prevent="addMember">
       <input
         v-model="newName"
         type="text"
