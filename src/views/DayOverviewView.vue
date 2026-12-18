@@ -2,13 +2,35 @@
 import { computed, ref } from 'vue'
 import { useMembersStore } from '@/stores/members'
 import { useTrainingDayStore } from '@/stores/trainingDay'
+import { useRoundDraftStore } from '@/stores/roundDraft'
 import { buildPairCounts, partnersOf, opponentsOf } from '@/scheduler/history'
 import HighlightableName from '@/components/HighlightableName.vue'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 
 const members = useMembersStore()
 const trainingDay = useTrainingDayStore()
 
+const roundDraft = useRoundDraftStore()
+
 const day = computed(() => trainingDay.current)
+
+// Nur wenn gerade keine Einteilung offen ist: der offene Vorschlag wurde gegen die bisherige
+// Historie berechnet und würde durch das Entfernen einer Runde veralten.
+const canUndo = computed(
+  () => roundDraft.doublesCourts === null && (trainingDay.current?.rounds.length ?? 0) > 0,
+)
+const undoError = ref('')
+const confirmingUndo = ref(false)
+
+function undoLastRound() {
+  confirmingUndo.value = false
+  undoError.value = ''
+  try {
+    trainingDay.undoLastRound()
+  } catch (error) {
+    undoError.value = error instanceof Error ? error.message : String(error)
+  }
+}
 
 const selectedId = ref<string | null>(null)
 
@@ -95,7 +117,24 @@ const roundSummaries = computed(() => {
     </template>
     <template v-else>
       <div class="space-y-6">
-        <h2 class="text-lg font-semibold">Spiele</h2>
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="text-lg font-semibold">Spiele</h2>
+          <button
+            v-if="canUndo"
+            type="button"
+            class="rounded-lg border border-slate-400 bg-white px-3 py-2 text-sm"
+            @click.stop="confirmingUndo = true"
+          >
+            Letzte Runde rückgängig
+          </button>
+        </div>
+        <p v-if="undoError" class="text-red-600">{{ undoError }}</p>
+        <ConfirmDialog
+          v-if="confirmingUndo"
+          message="Letzte Runde wirklich rückgängig machen?"
+          @confirm="undoLastRound"
+          @cancel="confirmingUndo = false"
+        />
         <p v-if="roundSummaries.length === 0" class="text-slate-500">
           Noch keine Runde bestätigt.
         </p>
