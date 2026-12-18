@@ -14,6 +14,11 @@ const split = computed(() => roundDraft.attendanceSplit)
 function nameFor(id: string): string {
   return members.byId(id)?.name ?? '?'
 }
+
+function pauseLabel(id: string): string {
+  const count = roundDraft.pauseCountByPlayer(id)
+  return `${count} ${count === 1 ? 'Pause' : 'Pausen'} bisher`
+}
 </script>
 
 <template>
@@ -50,7 +55,7 @@ function nameFor(id: string): string {
           >
             <span class="block font-medium">{{ nameFor(id) }}</span>
             <span class="block text-xs opacity-80">
-              Einzel {{ roundDraft.singlesCountByPlayer(id) }}×
+              {{ roundDraft.singlesCountByPlayer(id) }} Einzel bisher
             </span>
           </button>
         </div>
@@ -75,7 +80,7 @@ function nameFor(id: string): string {
           >
             <span class="block font-medium">{{ nameFor(id) }}</span>
             <span class="block text-xs opacity-80">
-              Pause {{ roundDraft.pauseCountByPlayer(id) }}×
+              {{ pauseLabel(id) }}
             </span>
           </button>
         </div>
