@@ -90,11 +90,13 @@ function addMember() {
       umsortieren, mit ✕ entfernen.
     </p>
 
+    <!-- mr-12 (nur mobil) bei beiden Listen: rechts bleibt ein freier Streifen zum Scrollen, damit
+         ein Wischen nicht versehentlich eine Kachel verschiebt oder antippt. -->
     <draggable
       v-model="order"
       :item-key="(id: string) => id"
       :disabled="locked"
-      class="flex flex-col gap-1"
+      class="mr-20 flex flex-col gap-1 sm:mr-0"
       data-testid="strength-order"
     >
       <template #item="{ element, index }">
@@ -129,7 +131,11 @@ function addMember() {
       </template>
     </draggable>
 
-    <div v-if="absentMembers.length > 0" class="mt-1 flex flex-col gap-1" data-testid="absent-members">
+    <div
+      v-if="absentMembers.length > 0"
+      class="mr-20 mt-1 flex flex-col gap-1 sm:mr-0"
+      data-testid="absent-members"
+    >
       <button
         v-for="member in absentMembers"
         :key="member.id"
