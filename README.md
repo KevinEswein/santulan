@@ -28,6 +28,69 @@ pnpm preview      # den Build lokal ansehen
 pnpm simulate     # Fairness-Simulation der SPEC.md-Szenarien, optional: -- --tolerance=<Punkte>
 ```
 
+## Aufbau (Stand 2026-12-18)
+
+```mermaid
+flowchart TD
+  main["main.ts"] --> App["App.vue<br/>Tab-Leiste"]
+
+  subgraph views["src/views/ – Reiter"]
+    TDV["TrainingDayView<br/>Training"]
+    DOV["DayOverviewView<br/>Übersicht"]
+    DV["DataView<br/>Daten: Export / Import"]
+  end
+
+  subgraph components["src/components/"]
+    AL["AttendanceList<br/>Anwesenheit + Stärken-Reihenfolge"]
+    PSP["PauseSinglesPicker<br/>Pause / Einzel wählen"]
+    RP["RoundProposal<br/>Vorschlag, Retry, Tausch"]
+    CD["ConfirmDialog"]
+    HN["HighlightableName"]
+  end
+
+  subgraph stores["src/stores/ – Pinia"]
+    MS["members"]
+    TDS["trainingDay"]
+    RDS["roundDraft<br/>aktuelle Runde, nicht gespeichert"]
+  end
+
+  subgraph scheduler["src/scheduler/ – reines TypeScript, ohne Vue"]
+    SD["scheduleDoubles<br/>Doppel-Einteilung"]
+    AT["attendance<br/>Anzahl Pause / Einzel"]
+    HI["history<br/>Partner- / Gegner-Zähler"]
+    HELP["balance · penalties · rng · config"]
+  end
+
+  subgraph types["src/types/"]
+    TY["index.ts<br/>Datenmodell"]
+    VA["validation.ts<br/>Import-Prüfung"]
+  end
+
+  LS[("localStorage")]
+  SIM["scripts/simulate.ts"]
+
+  App --> TDV & DOV & DV
+  TDV --> AL & PSP & RP & CD
+  DOV --> HN
+
+  views --> stores
+  components --> stores
+
+  RDS --> SD & AT
+  SD --> HI & HELP
+  DOV --> HI
+  SIM --> scheduler
+
+  DV --> VA
+  VA --> TY
+  stores -.-> TY
+
+  MS & TDS -- persistiert --> LS
+```
+
+Tests liegen jeweils in einem `__tests__/`-Ordner neben dem getesteten Code; `src/test/` enthält
+gemeinsame Test-Hilfen.
+
 ## Veröffentlichung (GitHub Pages)
 
 Jeder Push auf `main` startet `.github/workflows/deploy-pages.yml`: Tests, Build, Deployment von
