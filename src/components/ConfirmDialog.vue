@@ -55,7 +55,7 @@ onUnmounted(() => {
         class="pointer-events-auto w-full max-w-sm rounded-xl bg-white p-6 text-center shadow-lg"
       >
         <p id="confirm-dialog-message" class="mb-6 text-lg font-semibold">{{ message }}</p>
-        <div class="flex justify-center gap-3">
+        <div class="inline-grid grid-cols-2 gap-3">
           <button
             ref="cancelButton"
             type="button"
