@@ -90,12 +90,18 @@ function addMember() {
       umsortieren, mit ✕ entfernen.
     </p>
 
-    <!-- mr-12 (nur mobil) bei beiden Listen: rechts bleibt ein freier Streifen zum Scrollen, damit
-         ein Wischen nicht versehentlich eine Kachel verschiebt oder antippt. -->
+    <!-- Rechter Außenabstand (nur mobil) bei beiden Listen: rechts bleibt ein freier Streifen zum
+         Scrollen, damit ein Wischen nicht versehentlich eine Kachel verschiebt oder antippt. -->
+    <!-- Gezogene Kachel dunkler grün (SortableJS-Klassen: gewählt, Platzhalter, mitgezogene Kopie).
+         Je genau eine Klasse, SortableJS kann keine Klassenliste; "!" weil die Kachel selbst
+         schon bg-emerald-600 trägt. -->
     <draggable
       v-model="order"
       :item-key="(id: string) => id"
       :disabled="locked"
+      chosen-class="bg-emerald-800!"
+      ghost-class="bg-emerald-800!"
+      drag-class="bg-emerald-800!"
       class="mr-20 flex flex-col gap-1 sm:mr-0"
       data-testid="strength-order"
     >
