@@ -194,7 +194,7 @@ const roundSummaries = computed(() => {
               <template v-for="match in summary.matches" :key="match.fieldNumber">
                 <div
                   v-if="match.kind === 'doubles'"
-                  class="flex items-center gap-3 whitespace-nowrap px-3 py-2 text-sm"
+                  class="flex items-center gap-3 whitespace-nowrap px-3 text-sm"
                 >
                   <span
                     class="w-14 shrink-0 text-xs font-semibold"
@@ -227,7 +227,7 @@ const roundSummaries = computed(() => {
                   >
                 </div>
 
-                <div v-else class="flex items-center gap-3 whitespace-nowrap px-3 py-2 text-sm">
+                <div v-else class="flex items-center gap-3 whitespace-nowrap px-3 text-sm">
                   <span
                     class="w-14 shrink-0 text-xs font-semibold"
                     :class="match.annoying ? 'text-red-800' : 'text-slate-500'"
@@ -256,7 +256,7 @@ const roundSummaries = computed(() => {
 
               <div
                 v-if="summary.pausedPlayers.length > 0"
-                class="flex items-center gap-3 whitespace-nowrap px-3 py-2 text-sm text-slate-500"
+                class="flex items-center gap-3 whitespace-nowrap px-3 text-sm text-slate-500"
               >
                 <span class="w-14 shrink-0 text-xs font-semibold">Pause</span>
                 <span class="flex-1 text-center text-slate-400"
