@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useMembersStore } from '@/stores/members'
 import { useTrainingDayStore } from '@/stores/trainingDay'
 import { useRoundDraftStore } from '@/stores/roundDraft'
@@ -34,6 +34,34 @@ function teamStrength(team: [string, string]): number {
   return strengthOf(team[0]) + strengthOf(team[1])
 }
 
+/**
+ * Doppel und Einzel in Feld-Reihenfolge: mit doofem Feld liegt das Einzel nicht mehr zwingend
+ * auf dem letzten Feld.
+ */
+const matches = computed(() => {
+  const courts = roundDraft.doublesCourts ?? []
+  const list: (
+    | { kind: 'doubles'; courtIndex: number; fieldNumber: number }
+    | { kind: 'singles'; fieldNumber: number }
+  )[] = courts.map((_, courtIndex) => ({
+    kind: 'doubles',
+    courtIndex,
+    fieldNumber: roundDraft.courtFieldNumbers[courtIndex],
+  }))
+  if (roundDraft.singlesIds.length === 2 && roundDraft.singlesFieldNumber !== null) {
+    list.push({ kind: 'singles', fieldNumber: roundDraft.singlesFieldNumber })
+  }
+  return list.sort((a, b) => a.fieldNumber - b.fieldNumber)
+})
+
+function courtAt(index: number) {
+  return roundDraft.doublesCourts![index]
+}
+
+function fieldLabelClass(fieldNumber: number): string {
+  return roundDraft.proposalAnnoyingFields.includes(fieldNumber) ? 'text-red-800' : 'text-slate-500'
+}
+
 function isSelected(id: string): boolean {
   return selected.value === id
 }
@@ -60,63 +88,64 @@ function onPlayerClick(id: string) {
     </p>
 
     <div class="grid gap-3 sm:grid-cols-2">
-      <div
-        v-for="(court, index) in roundDraft.doublesCourts"
-        :key="index"
-        class="rounded-xl border border-slate-300 bg-white p-3"
-      >
-        <p class="mb-2 text-sm font-semibold text-slate-500">Feld {{ index + 1 }}</p>
-        <div class="flex items-center justify-between gap-2 overflow-x-auto">
-          <div class="flex shrink-0 gap-1">
-            <button
-              v-for="id in court.teamA"
-              :key="id"
-              type="button"
-              class="rounded-lg px-3 py-2"
-              :class="isSelected(id) ? 'bg-indigo-600 text-white' : 'bg-slate-100'"
-              @click="onPlayerClick(id)"
-            >
-              {{ nameFor(id) }}
-            </button>
-          </div>
-          <span class="shrink-0 text-xs text-slate-400">
-            {{ teamStrength(court.teamA) }} : {{ teamStrength(court.teamB) }}
-          </span>
-          <div class="flex shrink-0 gap-1">
-            <button
-              v-for="id in court.teamB"
-              :key="id"
-              type="button"
-              class="rounded-lg px-3 py-2"
-              :class="isSelected(id) ? 'bg-indigo-600 text-white' : 'bg-slate-100'"
-              @click="onPlayerClick(id)"
-            >
-              {{ nameFor(id) }}
-            </button>
+      <template v-for="match in matches" :key="match.fieldNumber">
+        <div
+          v-if="match.kind === 'doubles'"
+          class="rounded-xl border border-slate-300 bg-white p-3"
+        >
+          <p class="mb-2 text-sm font-semibold" :class="fieldLabelClass(match.fieldNumber)">
+            Feld {{ match.fieldNumber }}
+          </p>
+          <div class="flex items-center justify-between gap-2 overflow-x-auto">
+            <div class="flex shrink-0 gap-1">
+              <button
+                v-for="id in courtAt(match.courtIndex).teamA"
+                :key="id"
+                type="button"
+                class="rounded-lg px-3 py-2"
+                :class="isSelected(id) ? 'bg-indigo-600 text-white' : 'bg-slate-100'"
+                @click="onPlayerClick(id)"
+              >
+                {{ nameFor(id) }}
+              </button>
+            </div>
+            <span class="shrink-0 text-xs text-slate-400">
+              {{ teamStrength(courtAt(match.courtIndex).teamA) }} :
+              {{ teamStrength(courtAt(match.courtIndex).teamB) }}
+            </span>
+            <div class="flex shrink-0 gap-1">
+              <button
+                v-for="id in courtAt(match.courtIndex).teamB"
+                :key="id"
+                type="button"
+                class="rounded-lg px-3 py-2"
+                :class="isSelected(id) ? 'bg-indigo-600 text-white' : 'bg-slate-100'"
+                @click="onPlayerClick(id)"
+              >
+                {{ nameFor(id) }}
+              </button>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div
-        v-if="roundDraft.singlesIds.length === 2"
-        class="rounded-xl border border-slate-300 bg-white p-3"
-      >
-        <p class="mb-2 text-sm font-semibold text-slate-500">
-          Feld {{ roundDraft.doublesCourts.length + 1 }} (Einzel)
-        </p>
-        <div class="flex flex-wrap items-center justify-center gap-3">
-          <button
-            v-for="id in roundDraft.singlesIds"
-            :key="id"
-            type="button"
-            class="rounded-lg px-3 py-2"
-            :class="isSelected(id) ? 'bg-indigo-600 text-white' : 'bg-slate-100'"
-            @click="onPlayerClick(id)"
-          >
-            {{ nameFor(id) }}
-          </button>
+        <div v-else class="rounded-xl border border-slate-300 bg-white p-3">
+          <p class="mb-2 text-sm font-semibold" :class="fieldLabelClass(match.fieldNumber)">
+            Feld {{ match.fieldNumber }} (Einzel)
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-3">
+            <button
+              v-for="id in roundDraft.singlesIds"
+              :key="id"
+              type="button"
+              class="rounded-lg px-3 py-2"
+              :class="isSelected(id) ? 'bg-indigo-600 text-white' : 'bg-slate-100'"
+              @click="onPlayerClick(id)"
+            >
+              {{ nameFor(id) }}
+            </button>
+          </div>
         </div>
-      </div>
+      </template>
 
       <div
         v-if="roundDraft.pausedIds.length > 0"

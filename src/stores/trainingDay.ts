@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import type { Round, TrainingDay } from '@/types'
+import { normalizeAnnoyingFields } from '@/scheduler/annoyingFields'
 
 /**
  * Laufender Trainingstag plus die Liste der abgeschlossenen, im localStorage gespeichert
@@ -15,7 +16,7 @@ export const useTrainingDayStore = defineStore('trainingDay', {
      * Startet einen neuen Trainingstag. Solange ein Trainingstag läuft, muss er zuerst explizit
      * über `finishDay()` beendet werden (SPEC.md-Rückfrage: kein automatisches Abschließen).
      */
-    startDay(date: string, fieldCount: number): TrainingDay {
+    startDay(date: string, fieldCount: number, annoyingFields: number[] = []): TrainingDay {
       if (this.current && this.current.status === 'running') {
         throw new Error(
           'Es läuft noch ein Trainingstag. Bitte zuerst über "Trainingstag beenden" abschließen.',
@@ -25,6 +26,7 @@ export const useTrainingDayStore = defineStore('trainingDay', {
         id: crypto.randomUUID(),
         date,
         fieldCount,
+        annoyingFields: normalizeAnnoyingFields(annoyingFields, fieldCount),
         status: 'running',
         strengthOrder: [],
         rounds: [],
@@ -32,8 +34,21 @@ export const useTrainingDayStore = defineStore('trainingDay', {
       return this.current
     },
 
+    /** Doofe Felder, die es mit der neuen Anzahl nicht mehr gibt, fallen dabei weg. */
     setFieldCount(fieldCount: number) {
-      this.requireCurrent().fieldCount = fieldCount
+      const day = this.requireCurrent()
+      day.fieldCount = fieldCount
+      day.annoyingFields = normalizeAnnoyingFields(day.annoyingFields ?? [], fieldCount)
+    },
+
+    /** Markiert ein Feld als doof bzw. hebt die Markierung wieder auf. */
+    toggleAnnoyingField(fieldNumber: number) {
+      const day = this.requireCurrent()
+      const current = day.annoyingFields ?? []
+      const next = current.includes(fieldNumber)
+        ? current.filter((n) => n !== fieldNumber)
+        : [...current, fieldNumber]
+      day.annoyingFields = normalizeAnnoyingFields(next, day.fieldCount)
     },
 
     /** Erster Klick auf einen Spieler hängt ihn als schwächsten Anwesenden an die Reihenfolge an. */

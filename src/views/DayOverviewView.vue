@@ -4,6 +4,7 @@ import { useMembersStore } from '@/stores/members'
 import { useTrainingDayStore } from '@/stores/trainingDay'
 import { useRoundDraftStore } from '@/stores/roundDraft'
 import { buildPairCounts, partnersOf, opponentsOf } from '@/scheduler/history'
+import { buildAnnoyingFieldCounts } from '@/scheduler/annoyingFields'
 import HighlightableName from '@/components/HighlightableName.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 
@@ -56,10 +57,21 @@ function teamStrength(ids: string[]): number {
   return ids.reduce((sum, id) => sum + strengthOf(id), 0)
 }
 
+/** Spalte "Doofes Feld" nur an Tagen, an denen es eines gibt oder gab. */
+const hasAnnoyingFields = computed(() => {
+  const current = day.value
+  if (!current) return false
+  return (
+    (current.annoyingFields ?? []).length > 0 ||
+    current.rounds.some((round) => (round.annoyingFields ?? []).length > 0)
+  )
+})
+
 const rows = computed(() => {
   const current = day.value
   if (!current) return []
   const counts = buildPairCounts(current.rounds)
+  const annoyingCounts = buildAnnoyingFieldCounts(current.rounds)
 
   return current.strengthOrder.map((id) => {
     const doubles = current.rounds.filter((round) =>
@@ -76,36 +88,65 @@ const rows = computed(() => {
       doubles,
       pauses,
       singles,
+      annoying: annoyingCounts.get(id) ?? 0,
       partners: partnersOf(counts, id).map(toPlayer).sort((a, b) => a.name.localeCompare(b.name)),
       opponents: opponentsOf(counts, id).map(toPlayer).sort((a, b) => a.name.localeCompare(b.name)),
     }
   })
 })
 
+type MatchSummary =
+  | {
+      kind: 'doubles'
+      fieldNumber: number
+      annoying: boolean
+      teamA: { id: string; name: string }[]
+      teamB: { id: string; name: string }[]
+      strengthA: number
+      strengthB: number
+    }
+  | {
+      kind: 'singles'
+      fieldNumber: number
+      annoying: boolean
+      playerA: { id: string; name: string }
+      playerB: { id: string; name: string }
+    }
+
 const roundSummaries = computed(() => {
   const current = day.value
   if (!current) return []
 
-  return current.rounds.map((round, index) => ({
-    id: round.id,
-    number: index + 1,
-    courts: round.courts.map((court) => ({
+  return current.rounds.map((round, index) => {
+    const annoying = new Set(round.annoyingFields ?? [])
+    const matches: MatchSummary[] = round.courts.map((court) => ({
+      kind: 'doubles',
       fieldNumber: court.fieldNumber,
+      annoying: annoying.has(court.fieldNumber),
       teamA: court.teamA.map(toPlayer),
       teamB: court.teamB.map(toPlayer),
       strengthA: teamStrength(court.teamA),
       strengthB: teamStrength(court.teamB),
-    })),
-    singlesFieldNumber: round.courts.length + 1,
-    singles: round.singles
-      ? {
-          fieldNumber: round.singles.fieldNumber,
-          playerA: toPlayer(round.singles.playerA),
-          playerB: toPlayer(round.singles.playerB),
-        }
-      : null,
-    pausedPlayers: round.pausedPlayerIds.map(toPlayer),
-  }))
+    }))
+    if (round.singles) {
+      matches.push({
+        kind: 'singles',
+        fieldNumber: round.singles.fieldNumber,
+        annoying: annoying.has(round.singles.fieldNumber),
+        playerA: toPlayer(round.singles.playerA),
+        playerB: toPlayer(round.singles.playerB),
+      })
+    }
+    // Feld-Reihenfolge: mit doofem Feld liegt das Einzel nicht mehr zwingend auf dem letzten.
+    matches.sort((a, b) => a.fieldNumber - b.fieldNumber)
+
+    return {
+      id: round.id,
+      number: index + 1,
+      matches,
+      pausedPlayers: round.pausedPlayerIds.map(toPlayer),
+    }
+  })
 })
 </script>
 
@@ -142,64 +183,68 @@ const roundSummaries = computed(() => {
           <h3 class="mb-2 text-sm font-semibold text-slate-500">Runde {{ summary.number }}</h3>
           <div class="overflow-x-auto rounded-xl border border-slate-300 bg-white">
             <div class="divide-y divide-slate-100">
-              <div
-                v-for="court in summary.courts"
-                :key="court.fieldNumber"
-                class="flex items-center gap-3 whitespace-nowrap px-3 py-2 text-sm"
-              >
-                <span class="w-14 shrink-0 text-xs font-semibold text-slate-500">
-                  Feld {{ court.fieldNumber }}
-                </span>
-                <span class="flex-1 text-right"
-                  ><template v-for="(p, i) in court.teamA" :key="p.id"
-                    ><HighlightableName
-                      :id="p.id"
-                      :name="p.name"
-                      :selected="selectedId === p.id"
-                      @toggle="toggleSelect"
-                    />{{ i < court.teamA.length - 1 ? ', ' : '' }}</template
-                  ></span
+              <template v-for="match in summary.matches" :key="match.fieldNumber">
+                <div
+                  v-if="match.kind === 'doubles'"
+                  class="flex items-center gap-3 whitespace-nowrap px-3 py-2 text-sm"
                 >
-                <span class="shrink-0 text-xs text-slate-400">
-                  {{ court.strengthA }} : {{ court.strengthB }}
-                </span>
-                <span class="flex-1"
-                  ><template v-for="(p, i) in court.teamB" :key="p.id"
-                    ><HighlightableName
-                      :id="p.id"
-                      :name="p.name"
-                      :selected="selectedId === p.id"
-                      @toggle="toggleSelect"
-                    />{{ i < court.teamB.length - 1 ? ', ' : '' }}</template
-                  ></span
-                >
-              </div>
+                  <span
+                    class="w-14 shrink-0 text-xs font-semibold"
+                    :class="match.annoying ? 'text-red-800' : 'text-slate-500'"
+                  >
+                    Feld {{ match.fieldNumber }}
+                  </span>
+                  <span class="flex-1 text-right"
+                    ><template v-for="(p, i) in match.teamA" :key="p.id"
+                      ><HighlightableName
+                        :id="p.id"
+                        :name="p.name"
+                        :selected="selectedId === p.id"
+                        @toggle="toggleSelect"
+                      />{{ i < match.teamA.length - 1 ? ', ' : '' }}</template
+                    ></span
+                  >
+                  <span class="shrink-0 text-xs text-slate-400">
+                    {{ match.strengthA }} : {{ match.strengthB }}
+                  </span>
+                  <span class="flex-1"
+                    ><template v-for="(p, i) in match.teamB" :key="p.id"
+                      ><HighlightableName
+                        :id="p.id"
+                        :name="p.name"
+                        :selected="selectedId === p.id"
+                        @toggle="toggleSelect"
+                      />{{ i < match.teamB.length - 1 ? ', ' : '' }}</template
+                    ></span
+                  >
+                </div>
 
-              <div
-                v-if="summary.singles"
-                class="flex items-center gap-3 whitespace-nowrap px-3 py-2 text-sm"
-              >
-                <span class="w-14 shrink-0 text-xs font-semibold text-slate-500">
-                  Feld {{ summary.singles.fieldNumber }}
-                </span>
-                <span class="flex-1 text-right">
-                  <HighlightableName
-                    :id="summary.singles.playerA.id"
-                    :name="summary.singles.playerA.name"
-                    :selected="selectedId === summary.singles.playerA.id"
-                    @toggle="toggleSelect"
-                  />
-                </span>
-                <span class="shrink-0 text-xs text-slate-400">Einzel</span>
-                <span class="flex-1">
-                  <HighlightableName
-                    :id="summary.singles.playerB.id"
-                    :name="summary.singles.playerB.name"
-                    :selected="selectedId === summary.singles.playerB.id"
-                    @toggle="toggleSelect"
-                  />
-                </span>
-              </div>
+                <div v-else class="flex items-center gap-3 whitespace-nowrap px-3 py-2 text-sm">
+                  <span
+                    class="w-14 shrink-0 text-xs font-semibold"
+                    :class="match.annoying ? 'text-red-800' : 'text-slate-500'"
+                  >
+                    Feld {{ match.fieldNumber }}
+                  </span>
+                  <span class="flex-1 text-right">
+                    <HighlightableName
+                      :id="match.playerA.id"
+                      :name="match.playerA.name"
+                      :selected="selectedId === match.playerA.id"
+                      @toggle="toggleSelect"
+                    />
+                  </span>
+                  <span class="shrink-0 text-xs text-slate-400">Einzel</span>
+                  <span class="flex-1">
+                    <HighlightableName
+                      :id="match.playerB.id"
+                      :name="match.playerB.name"
+                      :selected="selectedId === match.playerB.id"
+                      @toggle="toggleSelect"
+                    />
+                  </span>
+                </div>
+              </template>
 
               <div
                 v-if="summary.pausedPlayers.length > 0"
@@ -237,6 +282,10 @@ const roundSummaries = computed(() => {
               <th class="px-3 py-2">
                 <span class="sm:hidden">P</span><span class="hidden sm:inline">Pause</span>
               </th>
+              <th v-if="hasAnnoyingFields" class="px-3 py-2 text-red-800">
+                <span class="sm:hidden">DF</span
+                ><span class="hidden sm:inline">Doofes Feld</span>
+              </th>
               <th class="px-3 py-2">Partner</th>
               <th class="px-3 py-2">Gegner</th>
             </tr>
@@ -253,13 +302,18 @@ const roundSummaries = computed(() => {
               <td class="px-3 py-2">{{ row.doubles }}</td>
               <td class="px-3 py-2">{{ row.singles }}</td>
               <td class="px-3 py-2">{{ row.pauses }}</td>
+              <td v-if="hasAnnoyingFields" class="px-3 py-2">{{ row.annoying }}</td>
               <td class="px-3 py-2">{{ row.partners.map((p) => p.name).join(', ') || '–' }}</td>
               <td class="px-3 py-2">{{ row.opponents.map((p) => p.name).join(', ') || '–' }}</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="text-xs text-slate-500 sm:hidden">D = Doppel, E = Einzel, P = Pause</p>
+      <p class="text-xs text-slate-500 sm:hidden">
+        D = Doppel, E = Einzel, P = Pause<template v-if="hasAnnoyingFields"
+          >, DF = Doofes Feld</template
+        >
+      </p>
     </template>
   </div>
 </template>

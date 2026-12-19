@@ -3,6 +3,7 @@ import { buildPairCounts, partnerCount, opponentCount, type PairCounts } from '.
 import { partnerPenalty, opponentPenalty } from './penalties'
 import { courtDiff, maxDiffAcrossCourts } from './balance'
 import { defaultSchedulerConfig, type SchedulerConfig } from './config'
+import { assignFields, buildAnnoyingFieldCounts, groupsOnAnnoyingFields } from './annoyingFields'
 import type { DoubleCourtProposal, ScheduleDoublesInput, ScheduleDoublesResult } from './types'
 
 /**
@@ -128,20 +129,31 @@ function repetitionCost(
 
 /**
  * Teilt die Doppel-Spieler auf die Felder auf. Kriterien in dieser Rangfolge (SPEC.md):
- * 1. Ausgeglichene Teams — Minimax-Differenz über alle Felder (die in Phase 1 geklärte
+ * 1. Doofes Feld — nur wenn eines belegt werden muss: dort möglichst niemanden zum wiederholten
+ *    Mal (siehe `annoyingFields.ts`). Steht über allem und beeinflusst damit die Gruppenbildung.
+ * 2. Ausgeglichene Teams — Minimax-Differenz über alle Felder (die in Phase 1 geklärte
  *    Balance-Zielfunktion für mehrere Felder).
- * 2. Wechselnde Partner/Gegner — innerhalb der konfigurierten Toleranz um die in Stufe 1
+ * 3. Wechselnde Partner/Gegner — innerhalb der konfigurierten Toleranz um die in Stufe 1
  *    gefundene bestmögliche Balance.
  *
- * Zweistufig umgesetzt: Stufe 1 sucht die beste Balance, Stufe 2 sucht unter allen Lösungen
- * innerhalb der Toleranz um dieses Optimum die mit den geringsten Wiederholungs-Strafkosten
- * (verworfene Vorschläge dieser Runde zählen dabei wie zusätzliche Historie, SPEC.md "Retry").
+ * Stufenweise umgesetzt: (Stufe 0 sucht die geringsten Kosten auf doofen Feldern,) Stufe 1 die
+ * beste Balance unter diesen, Stufe 2 unter allen Lösungen innerhalb der Toleranz um dieses
+ * Optimum die mit den geringsten Wiederholungs-Strafkosten (verworfene Vorschläge dieser Runde
+ * zählen dabei wie zusätzliche Historie, SPEC.md "Retry"). Jede Stufe startet mit dem Ergebnis
+ * der vorherigen und bestraft jede Verschlechterung einer höheren Stufe so stark, dass sie nie
+ * gewinnt. Muss kein doofes Feld belegt werden, entfällt Stufe 0 und alles läuft exakt wie zuvor
+ * (gleiche Zufallsfolge, gleiche Ergebnisse).
  */
 export function scheduleDoubles(
   input: ScheduleDoublesInput,
   config: SchedulerConfig = defaultSchedulerConfig,
 ): ScheduleDoublesResult {
-  const { players, courtCount, history, discardedProposals, seed } = input
+  const { players, courtCount, history, discardedProposals, seed, singles } = input
+  const fieldCount = input.fieldCount ?? courtCount + (singles ? 1 : 0)
+  const annoyingFields = input.annoyingFields ?? []
+  const annoyingCounts = buildAnnoyingFieldCounts(history)
+  const fieldsFor = (courts: DoubleCourtProposal[]) =>
+    assignFields(courts, singles, fieldCount, annoyingFields, annoyingCounts)
 
   if (players.length !== courtCount * 4) {
     throw new Error(
@@ -149,25 +161,57 @@ export function scheduleDoubles(
     )
   }
   if (courtCount === 0) {
-    return { courts: [], maxStrengthDiff: 0 }
+    const fields = fieldsFor([])
+    return {
+      courts: [],
+      maxStrengthDiff: 0,
+      courtFieldNumbers: [],
+      singlesFieldNumber: fields.singlesFieldNumber,
+      annoyingFieldCost: fields.cost,
+    }
   }
 
   const strengthById = new Map(players.map((player) => [player.id, player.strength]))
   const playerIds = players.map((player) => player.id)
   const rng = createRng(seed)
 
-  const balanceStage = localSearch(playerIds, courtCount, strengthById, rng, (courts) =>
-    maxDiffAcrossCourts(courts, strengthById),
+  // Stufe 0 nur, wenn die normalen Felder nicht für alle Spiele reichen.
+  const groupCount = courtCount + (singles ? 1 : 0)
+  const annoyingInUse = groupsOnAnnoyingFields(groupCount, fieldCount, annoyingFields) > 0
+  const annoyingStage = annoyingInUse
+    ? localSearch(playerIds, courtCount, strengthById, rng, (courts) => fieldsFor(courts).cost)
+    : undefined
+  const bestAnnoying = annoyingStage?.cost ?? 0
+  const annoyingExcess = (courts: DoubleCourtProposal[]) =>
+    annoyingInUse ? fieldsFor(courts).cost - bestAnnoying : 0
+
+  // Gewichte so gewählt, dass eine höhere Stufe jede niedrigere sicher übertrumpft: Stärke-
+  // Differenzen bleiben bei 40 Spielern unter 100, Wiederholungs-Strafkosten weit unter 1e9.
+  const ANNOYING_OVER_BALANCE = 1e6
+  const balanceStage = localSearch(
+    playerIds,
+    courtCount,
+    strengthById,
+    rng,
+    (courts) =>
+      annoyingExcess(courts) * ANNOYING_OVER_BALANCE + maxDiffAcrossCourts(courts, strengthById),
+    annoyingStage?.courts,
   )
-  const bestBalance = balanceStage.cost
+  const bestBalance = maxDiffAcrossCourts(balanceStage.courts, strengthById)
 
   const counts = buildPairCounts(history, discardedProposals)
   const HARD_PENALTY = 1e9
+  const ANNOYING_OVER_ALL = 1e11
   const TIE_BREAK_WEIGHT = 1e-6 // SPEC.md: "bei Gleichstand die geringere Differenz"
   const combinedCost = (courts: DoubleCourtProposal[]) => {
     const diff = maxDiffAcrossCourts(courts, strengthById)
     const overTolerance = Math.max(0, diff - (bestBalance + config.balanceTolerance))
-    return overTolerance * HARD_PENALTY + repetitionCost(courts, counts, config) + diff * TIE_BREAK_WEIGHT
+    return (
+      annoyingExcess(courts) * ANNOYING_OVER_ALL +
+      overTolerance * HARD_PENALTY +
+      repetitionCost(courts, counts, config) +
+      diff * TIE_BREAK_WEIGHT
+    )
   }
   const repetitionStage = localSearch(
     playerIds,
@@ -178,8 +222,12 @@ export function scheduleDoubles(
     balanceStage.courts,
   )
 
+  const fields = fieldsFor(repetitionStage.courts)
   return {
     courts: repetitionStage.courts,
     maxStrengthDiff: maxDiffAcrossCourts(repetitionStage.courts, strengthById),
+    courtFieldNumbers: fields.courtFieldNumbers,
+    singlesFieldNumber: fields.singlesFieldNumber,
+    annoyingFieldCost: fields.cost,
   }
 }

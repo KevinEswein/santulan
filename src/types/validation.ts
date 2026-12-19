@@ -24,12 +24,14 @@ const roundSchema = z.object({
   courts: z.array(doubleCourtSchema),
   singles: singlesMatchSchema.optional(),
   pausedPlayerIds: z.array(z.string().min(1)),
+  annoyingFields: z.array(z.number().int().positive()).optional(),
 })
 
 const trainingDaySchema = z.object({
   id: z.string().min(1),
   date: z.string().min(1),
   fieldCount: z.number().int().positive(),
+  annoyingFields: z.array(z.number().int().positive()).optional(),
   status: z.enum(['running', 'finished']),
   strengthOrder: z.array(z.string().min(1)),
   rounds: z.array(roundSchema),

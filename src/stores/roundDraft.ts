@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { useTrainingDayStore } from './trainingDay'
 import { computeAttendanceSplit, type AttendanceSplit } from '@/scheduler/attendance'
 import { scheduleDoubles } from '@/scheduler/scheduleDoubles'
+import { buildAnnoyingFieldCounts } from '@/scheduler/annoyingFields'
 import type { DoubleCourtProposal, DoublesPlayer } from '@/scheduler/types'
 import type { DoubleCourt, SinglesMatch } from '@/types'
 
@@ -20,6 +21,11 @@ export const useRoundDraftStore = defineStore('roundDraft', {
     pausedIds: [] as string[],
     singlesIds: [] as string[],
     doublesCourts: null as DoubleCourtProposal[] | null,
+    /** Feldnummer je Doppel, parallel zu `doublesCourts` (vom Scheduler vergeben). */
+    courtFieldNumbers: [] as number[],
+    singlesFieldNumber: null as number | null,
+    /** Doofe Felder zum Zeitpunkt des Vorschlags — werden so mit der Runde gespeichert. */
+    proposalAnnoyingFields: [] as number[],
     discardedProposals: [] as DoubleCourtProposal[][],
     seed: 0,
   }),
@@ -45,6 +51,12 @@ export const useRoundDraftStore = defineStore('roundDraft', {
       const trainingDay = useTrainingDayStore()
       const rounds = trainingDay.current?.rounds ?? []
       return (id: string) => rounds.filter((round) => round.pausedPlayerIds.includes(id)).length
+    },
+    /** Wie oft ein Spieler heute bereits auf einem doofen Feld stand (nur bestätigte Runden). */
+    annoyingCountByPlayer(): (id: string) => number {
+      const trainingDay = useTrainingDayStore()
+      const counts = buildAnnoyingFieldCounts(trainingDay.current?.rounds ?? [])
+      return (id: string) => counts.get(id) ?? 0
     },
     /** Wie oft ein Spieler heute bereits Einzel gespielt hat (nur bestätigte Runden). */
     singlesCountByPlayer(): (id: string) => number {
@@ -119,15 +131,23 @@ export const useRoundDraftStore = defineStore('roundDraft', {
       }))
 
       this.seed += 1
+      const annoyingFields = [...(day.annoyingFields ?? [])]
       const result = scheduleDoubles({
         players,
         courtCount: split.doublesCourtCount,
         history: day.rounds,
         discardedProposals,
         seed: this.seed,
+        singles:
+          this.singlesIds.length === 2 ? [this.singlesIds[0], this.singlesIds[1]] : undefined,
+        fieldCount: day.fieldCount,
+        annoyingFields,
       })
       this.discardedProposals = discardedProposals
       this.doublesCourts = result.courts
+      this.courtFieldNumbers = result.courtFieldNumbers
+      this.singlesFieldNumber = result.singlesFieldNumber
+      this.proposalAnnoyingFields = annoyingFields
     },
 
     /** Tauscht zwei beliebige Spieler, auch zwischen Doppel, Einzel und Pause (SPEC.md, Schritt 8). */
@@ -178,16 +198,27 @@ export const useRoundDraftStore = defineStore('roundDraft', {
       if (!this.doublesCourts) {
         throw new Error('Es gibt noch keinen Vorschlag zum Bestätigen.')
       }
+      // Feldnummern stammen aus dem Vorschlag; Tauschen ändert nur Spieler, nie Felder.
       const courts: DoubleCourt[] = this.doublesCourts.map((court, i) => ({
-        fieldNumber: i + 1,
-        ...court,
+        fieldNumber: this.courtFieldNumbers[i],
+        teamA: [...court.teamA],
+        teamB: [...court.teamB],
       }))
       const singles: SinglesMatch | undefined =
-        this.singlesIds.length === 2
-          ? { fieldNumber: courts.length + 1, playerA: this.singlesIds[0], playerB: this.singlesIds[1] }
+        this.singlesIds.length === 2 && this.singlesFieldNumber !== null
+          ? {
+              fieldNumber: this.singlesFieldNumber,
+              playerA: this.singlesIds[0],
+              playerB: this.singlesIds[1],
+            }
           : undefined
 
-      trainingDay.confirmRound({ courts, singles, pausedPlayerIds: [...this.pausedIds] })
+      trainingDay.confirmRound({
+        courts,
+        singles,
+        pausedPlayerIds: [...this.pausedIds],
+        annoyingFields: [...this.proposalAnnoyingFields],
+      })
       this.reset()
     },
 
@@ -195,6 +226,9 @@ export const useRoundDraftStore = defineStore('roundDraft', {
       this.pausedIds = []
       this.singlesIds = []
       this.doublesCourts = null
+      this.courtFieldNumbers = []
+      this.singlesFieldNumber = null
+      this.proposalAnnoyingFields = []
       this.discardedProposals = []
       this.seed = 0
     },

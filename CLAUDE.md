@@ -81,6 +81,15 @@ implementation began — treat them as binding, not as open questions:
   `partnerPenalty(k) = k² · partnerWeight`, `opponentPenalty(k) = k² · opponentWeight`, with
   `opponentWeight` defaulting to half of `partnerWeight`. Both weights and the balance tolerance
   live in a commented config file in `src/scheduler/`.
+- **"Doofes Feld" (2026-12-19):** the coach can mark fields as "Doofes Feld" (UI term; code:
+  `annoyingFields`, e.g. a court without floor lines) at day start and later in the day header.
+  Nobody should play there repeatedly. This is criterion **1**, *above* balance, and may shape the
+  grouping (SPEC.md renumbered: 1 Doofes Feld, 2 Balance, 3 Partner/Gegner). Penalty for the k-th
+  repeat is k² per player (first visit free), no weight/tolerance — it's never traded off. Singles
+  count; on a cost tie the singles pair gets the doofe field (2 affected instead of 4). Doofe
+  fields are only used when the normal fields don't suffice (unused fields = the doofe ones). With
+  no doofe field in use, the search must behave *exactly* as before (same RNG sequence, same
+  results — covered by a test and by `pnpm simulate` producing identical output).
 - **No backend (2026-12-17):** single user, no login, no multi-club, data only in this browser's
   `localStorage`; JSON export/import is the only backup/transfer mechanism. See "Project status".
 
@@ -131,6 +140,12 @@ implementation began — treat them as binding, not as open questions:
      stage 1's result — a hard penalty term makes anything outside that window lose every
      comparison. Ties fall back to the smaller diff (SPEC.md: "bei Gleichstand die geringere
      Differenz").
+  - **Stage 0** (only if a doofe field must be used) runs before stage 1 and minimizes the
+    doofe-field cost; stages 1 and 2 then keep it fixed via a penalty large enough to beat any
+    balance/repetition difference (`ANNOYING_OVER_BALANCE`, `ANNOYING_OVER_ALL`). Which group lands
+    on which field is decided by `assignFields` in `src/scheduler/annoyingFields.ts`; the result
+    now also carries `courtFieldNumbers`/`singlesFieldNumber` (field numbers are no longer simply
+    `index + 1` — the singles match can sit on a lower field than a doubles court).
   - `RESTARTS`/`SWAPS_PER_RESTART` constants control search effort (performance tuning, not
     fairness policy — unlike `balanceTolerance`/weights they intentionally don't live in
     `config.ts`).
@@ -142,6 +157,10 @@ implementation began — treat them as binding, not as open questions:
   oscillating between two solutions (SPEC.md: "Mehrfaches Retry darf nicht zwischen zwei Lösungen
   hin und her springen") — a previously-discarded pairing keeps getting more expensive, it's
   never forgotten within the round.
+- `src/scheduler/annoyingFields.ts` — the "Doofes Feld" rule: `buildAnnoyingFieldCounts(history)`
+  counts per player from each round's own `round.annoyingFields` snapshot (so changing the doofe
+  fields mid-day doesn't rewrite past counts; old rounds without the field count as none),
+  `assignFields` maps groups to field numbers, `normalizeAnnoyingFields` clamps to `1..fieldCount`.
 - `src/scheduler/penalties.ts` — `partnerPenalty`/`opponentPenalty` implement the quadratic
   escalation from `config.ts`. The *absolute* weight values are functionally irrelevant (only
   their ratio and the quadratic shape affect which proposal wins) — they matter only if penalty
@@ -180,6 +199,10 @@ implementation began — treat them as binding, not as open questions:
   - `swap(a, b)` works by `locate()`-ing each id's current slot (court+team+position, singles
     slot, or paused index) and writing the other id into that same slot — one generic mechanism
     for all three roles, rather than three special-cased swap functions.
+  - The draft also holds the scheduler's `courtFieldNumbers`/`singlesFieldNumber` and a snapshot
+    `proposalAnnoyingFields`; `confirm()` writes exactly those into the round. Swapping changes
+    players, never fields. `RoundProposal.vue` and the overview's game list render matches sorted
+    by field number and colour doofe field labels `text-red-800`.
   - `retry()` passes `[...discardedProposals, doublesCourts]` as the new discarded set — each
     further retry remembers *all* previous attempts this round, not just the last one (this is
     what Phase 2's anti-oscillation guarantee in `scheduleDoubles` relies on).

@@ -84,8 +84,8 @@ describe('scheduleDoubles', () => {
   })
 
   it('vermeidet eine Partner-Wiederholung aus der Historie, wenn eine gleichwertige Alternative existiert', () => {
-    // Alle Spieler gleich stark: jede Teamaufteilung hat Differenz 0 — Kriterium 2 (Wechselnde
-    // Partner) entscheidet also völlig frei, ohne durch Kriterium 1 (Balance) eingeschränkt zu sein.
+    // Alle Spieler gleich stark: jede Teamaufteilung hat Differenz 0 — Kriterium 3 (Wechselnde
+    // Partner) entscheidet also völlig frei, ohne durch Kriterium 2 (Balance) eingeschränkt zu sein.
     const ids = Array.from({ length: 8 }, (_, i) => `p${i + 1}`)
     const strengths = Object.fromEntries(ids.map((id) => [id, 5]))
 

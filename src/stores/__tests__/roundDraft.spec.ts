@@ -168,4 +168,25 @@ describe('roundDraft store', () => {
     expect(draft.singlesCountByPlayer('p3')).toBe(1)
     expect(draft.singlesCountByPlayer('p4')).toBe(0)
   })
+
+  it('übernimmt Feldnummern und doofe Felder aus dem Vorschlag in die bestätigte Runde', () => {
+    // 6 Spieler auf 2 Feldern: 1 Doppel + 1 Einzel. Feld 1 ist doof, niemand war schon dort:
+    // bei Gleichstand bekommt das Einzel das doofe Feld.
+    const trainingDay = setupDayWith(['p1', 'p2', 'p3', 'p4', 'p5', 'p6'], 2)
+    trainingDay.toggleAnnoyingField(1)
+    const draft = useRoundDraftStore()
+    draft.toggleSingles('p5')
+    draft.toggleSingles('p6')
+    draft.startProposal()
+    expect(draft.courtFieldNumbers).toEqual([2])
+    expect(draft.singlesFieldNumber).toBe(1)
+
+    draft.confirm()
+    const round = trainingDay.current!.rounds[0]
+    expect(round.courts[0].fieldNumber).toBe(2)
+    expect(round.singles?.fieldNumber).toBe(1)
+    expect(round.annoyingFields).toEqual([1])
+    expect(draft.annoyingCountByPlayer('p5')).toBe(1)
+    expect(draft.annoyingCountByPlayer('p1')).toBe(0)
+  })
 })

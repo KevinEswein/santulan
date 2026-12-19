@@ -1,25 +1,48 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useTrainingDayStore } from '@/stores/trainingDay'
 import { useRoundDraftStore } from '@/stores/roundDraft'
 import AttendanceList from '@/components/AttendanceList.vue'
 import PauseSinglesPicker from '@/components/PauseSinglesPicker.vue'
 import RoundProposal from '@/components/RoundProposal.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import AnnoyingFieldPicker from '@/components/AnnoyingFieldPicker.vue'
 
 const trainingDay = useTrainingDayStore()
 const roundDraft = useRoundDraftStore()
 
 const newDate = ref(new Date().toISOString().slice(0, 10))
 const newFieldCount = ref(3)
+const newAnnoyingFields = ref<number[]>([])
 const startError = ref('')
 const actionError = ref('')
 const confirmingFinish = ref(false)
 
+// Weniger Felder: doofe Felder, die es nicht mehr gibt, abwählen.
+watch(newFieldCount, (count) => {
+  newAnnoyingFields.value = newAnnoyingFields.value.filter((n) => n <= count)
+})
+
+function toggleNewAnnoyingField(fieldNumber: number) {
+  const current = newAnnoyingFields.value
+  newAnnoyingFields.value = current.includes(fieldNumber)
+    ? current.filter((n) => n !== fieldNumber)
+    : [...current, fieldNumber]
+}
+
+function toggleAnnoyingField(fieldNumber: number) {
+  actionError.value = ''
+  try {
+    trainingDay.toggleAnnoyingField(fieldNumber)
+  } catch (error) {
+    actionError.value = error instanceof Error ? error.message : String(error)
+  }
+}
+
 function startDay() {
   startError.value = ''
   try {
-    trainingDay.startDay(newDate.value, newFieldCount.value)
+    trainingDay.startDay(newDate.value, newFieldCount.value, newAnnoyingFields.value)
   } catch (error) {
     startError.value = error instanceof Error ? error.message : String(error)
   }
@@ -83,6 +106,14 @@ function onFieldCountChange(event: Event) {
             />
           </label>
         </div>
+        <div class="flex flex-col items-center gap-1 sm:items-start">
+          <p class="text-sm font-medium text-slate-600">Doofes Feld</p>
+          <AnnoyingFieldPicker
+            :field-count="Math.max(0, Math.floor(newFieldCount || 0))"
+            :selected="newAnnoyingFields"
+            @toggle="toggleNewAnnoyingField"
+          />
+        </div>
         <button
           type="submit"
           class="rounded-lg bg-emerald-600 px-6 py-3 text-lg font-medium text-white hover:bg-emerald-700 sm:h-12 sm:py-0 sm:text-base"
@@ -111,6 +142,14 @@ function onFieldCountChange(event: Event) {
             @change="onFieldCountChange"
           />
         </label>
+        <div class="col-span-2 flex flex-wrap items-center gap-2 sm:order-last sm:w-full">
+          <span>Doofes Feld</span>
+          <AnnoyingFieldPicker
+            :field-count="trainingDay.current.fieldCount"
+            :selected="trainingDay.current.annoyingFields ?? []"
+            @toggle="toggleAnnoyingField"
+          />
+        </div>
         <div class="col-start-2 row-span-2 row-start-1 flex flex-col gap-2 sm:flex-row">
           <button
             type="button"

@@ -160,4 +160,23 @@ describe('TrainingDayView (Integration)', () => {
     expect(trainingDay.current).toBeNull()
     expect(trainingDay.finished).toHaveLength(1)
   })
+
+  it('startet den Trainingstag mit dem gewählten doofen Feld und lässt es in der Kopfzeile ändern', async () => {
+    const wrapper = mount(TrainingDayView)
+    const trainingDay = useTrainingDayStore()
+    const picker = () => wrapper.find('[data-testid="annoying-field-picker"]')
+
+    // Standard: 3 Felder -> Knöpfe 1 bis 3. Feld 3 als doof markieren und starten.
+    expect(picker().findAll('button').map((b) => b.text())).toEqual(['1', '2', '3'])
+    await picker().findAll('button')[2].trigger('click')
+    expect(picker().findAll('button')[2].attributes('aria-pressed')).toBe('true')
+    await wrapper.find('form').trigger('submit')
+    expect(trainingDay.current?.annoyingFields).toEqual([3])
+
+    // In der Kopfzeile: Feld 1 dazunehmen, Feld 3 wieder abwählen.
+    await nextTick()
+    await picker().findAll('button')[0].trigger('click')
+    await picker().findAll('button')[2].trigger('click')
+    expect(trainingDay.current?.annoyingFields).toEqual([1])
+  })
 })
