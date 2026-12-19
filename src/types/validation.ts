@@ -46,7 +46,8 @@ export const appDataSchema = z.object({
 
 export type ParseAppDataResult = { ok: true; data: AppData } | { ok: false; message: string }
 
-function referencedPlayerIds(day: TrainingDay): string[] {
+/** Alle Spieler-IDs, auf die ein Trainingstag verweist (Reihenfolge und alle Runden). */
+export function referencedPlayerIds(day: TrainingDay): string[] {
   return [
     ...day.strengthOrder,
     ...day.rounds.flatMap((round) => [

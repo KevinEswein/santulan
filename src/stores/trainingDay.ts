@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import type { Round, TrainingDay } from '@/types'
 import { normalizeAnnoyingFields } from '@/scheduler/annoyingFields'
+import { referencedPlayerIds } from '@/types/validation'
 
 /**
  * Laufender Trainingstag plus die Liste der abgeschlossenen, im localStorage gespeichert
@@ -11,6 +12,19 @@ export const useTrainingDayStore = defineStore('trainingDay', {
     current: null as TrainingDay | null,
     finished: [] as TrainingDay[],
   }),
+  getters: {
+    /**
+     * Ob irgendein Trainingstag auf den Spieler verweist: Runden des laufenden Tags oder
+     * Reihenfolge/Runden eines abgeschlossenen. Die Anwesenheit im laufenden Tag zählt nicht mit
+     * (die lässt sich jederzeit zurücknehmen).
+     */
+    referencesPlayer: (state) => (id: string) => {
+      const inCurrentRounds = state.current
+        ? referencedPlayerIds({ ...state.current, strengthOrder: [] }).includes(id)
+        : false
+      return inCurrentRounds || state.finished.some((day) => referencedPlayerIds(day).includes(id))
+    },
+  },
   actions: {
     /**
      * Startet einen neuen Trainingstag. Solange ein Trainingstag läuft, muss er zuerst explizit

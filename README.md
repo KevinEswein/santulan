@@ -62,6 +62,8 @@ flowchart TD
     PSP["PauseSinglesPicker<br/>Pause / Einzel wählen"]
     RP["RoundProposal<br/>Vorschlag, Retry, Tausch"]
     CD["ConfirmDialog"]
+    MED["MemberEditDialog<br/>Spieler umbenennen / entfernen"]
+    MS2["ModalShell<br/>Rahmen aller Dialoge"]
     AFP["AnnoyingFieldPicker<br/>Doofes Feld wählen"]
     HN["HighlightableName"]
   end
@@ -90,6 +92,8 @@ flowchart TD
 
   App --> TDV & DOV & DV
   TDV --> AL & PSP & RP & CD & AFP
+  AL --> MED
+  CD & MED --> MS2
   DOV --> HN & CD
 
   views --> stores

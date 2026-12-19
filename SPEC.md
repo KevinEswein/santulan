@@ -12,7 +12,7 @@ Eine Single-Page-App, die beim Vereinstraining Einzel- und Doppelspiele einteilt
 - Code und Bezeichner auf Englisch, alle UI-Texte auf Deutsch.
 
 ## Datenmodell und Speicherung
-- Mitglied: ID und Name. Mitglieder kann ich anlegen, umbenennen und archivieren. Die Liste bleibt dauerhaft gespeichert.
+- Mitglied: ID und Name. Mitglieder kann ich anlegen, umbenennen und entfernen (im Bearbeiten-Modus der Spielerliste). Wer schon gespielt hat, bleibt beim Entfernen unsichtbar in den Daten, damit die Historie stimmt. Die Liste bleibt dauerhaft gespeichert.
 - Trainingstag: Datum, Anzahl Felder, optional die „doofen Felder“, Stärken-Reihenfolge der Anwesenden, bestätigte Runden.
 - Runde: Doppel und Einzel mit Feldnummer und den beiden Teams, dazu die Spieler mit Pause und welche Felder in dieser Runde doof waren.
 - Nur bestätigte Runden zählen in der Historie. Vorschläge, die ich per Retry verwerfe, zählen nicht.

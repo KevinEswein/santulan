@@ -90,6 +90,14 @@ implementation began — treat them as binding, not as open questions:
   fields are only used when the normal fields don't suffice (unused fields = the doofe ones). With
   no doofe field in use, the search must behave *exactly* as before (same RNG sequence, same
   results — covered by a test and by `pnpm simulate` producing identical output).
+- **Removing members (2026-12-19):** no archive UI and no restore — the user explicitly doesn't
+  want archiving. "Spieler entfernen" (edit mode in `AttendanceList.vue`, dialog
+  `MemberEditDialog.vue`) hard-deletes a member unless any round (today's or a finished day's
+  order/rounds, `trainingDay.referencesPlayer`) refers to them; then it silently sets
+  `archived: true` so history and backup import (which requires every referenced id to exist)
+  stay valid. Present (green) players can be renamed/removed too; removal also drops them from
+  the strength order and the pause/singles selection (`roundDraft.dropPlayer`), and is blocked
+  while a proposal is open.
 - **No backend (2026-12-17):** single user, no login, no multi-club, data only in this browser's
   `localStorage`; JSON export/import is the only backup/transfer mechanism. See "Project status".
 
