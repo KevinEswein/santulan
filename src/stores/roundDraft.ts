@@ -150,6 +150,19 @@ export const useRoundDraftStore = defineStore('roundDraft', {
       this.proposalAnnoyingFields = annoyingFields
     },
 
+    /**
+     * Verwirft den Vorschlag und kehrt zur Pause-/Einzel-Auswahl zurück, z. B. weil gerade noch
+     * ein Spieler gekommen ist. Die Auswahl bleibt erhalten; die Anwesenheitsliste ist wieder
+     * bearbeitbar. Verworfene Retry-Vorschläge vergisst die App dabei: die Runde beginnt neu.
+     */
+    cancelProposal() {
+      this.doublesCourts = null
+      this.courtFieldNumbers = []
+      this.singlesFieldNumber = null
+      this.proposalAnnoyingFields = []
+      this.discardedProposals = []
+    },
+
     /** Tauscht zwei beliebige Spieler, auch zwischen Doppel, Einzel und Pause (SPEC.md, Schritt 8). */
     swap(idA: string, idB: string) {
       if (!this.doublesCourts) {

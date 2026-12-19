@@ -189,4 +189,33 @@ describe('roundDraft store', () => {
     expect(draft.annoyingCountByPlayer('p5')).toBe(1)
     expect(draft.annoyingCountByPlayer('p1')).toBe(0)
   })
+
+  it('bricht die Einteilung ab und behält die Pause-/Einzel-Auswahl', () => {
+    const trainingDay = setupDayWith(
+      Array.from({ length: 11 }, (_, i) => `p${i + 1}`),
+      3,
+    )
+    const draft = useRoundDraftStore()
+    draft.togglePaused('p1')
+    draft.toggleSingles('p2')
+    draft.toggleSingles('p3')
+    draft.startProposal()
+    draft.retry()
+    expect(draft.doublesCourts).not.toBeNull()
+
+    draft.cancelProposal()
+    expect(draft.doublesCourts).toBeNull()
+    expect(draft.discardedProposals).toEqual([])
+    expect(draft.pausedIds).toEqual(['p1'])
+    expect(draft.singlesIds).toEqual(['p2', 'p3'])
+    expect(trainingDay.current?.rounds).toHaveLength(0)
+
+    // Ein Nachzügler kommt dazu: 12 Spieler -> keine Pause, kein Einzel mehr nötig. Die Auswahl
+    // lässt sich wieder ändern.
+    trainingDay.addToStrengthOrder('p12')
+    draft.togglePaused('p1')
+    draft.toggleSingles('p2')
+    draft.toggleSingles('p3')
+    expect(draft.canStartProposal).toBe(true)
+  })
 })

@@ -182,6 +182,13 @@ function onPlayerClick(id: string) {
       >
         Runde bestätigen
       </button>
+      <button
+        type="button"
+        class="rounded-lg bg-slate-200 px-4 py-3 text-slate-800 hover:bg-slate-300 sm:flex-none"
+        @click="roundDraft.cancelProposal()"
+      >
+        Abbrechen
+      </button>
     </div>
     <p v-if="confirmError" class="mt-2 text-red-600">{{ confirmError }}</p>
   </section>
