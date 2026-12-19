@@ -8,8 +8,8 @@ import DataView from '@/views/DataView.vue'
 type Tab = 'training' | 'overview' | 'data'
 
 const tabs: { id: Tab; label: string }[] = [
-  { id: 'training', label: 'Training' },
-  { id: 'overview', label: 'Übersicht' },
+  { id: 'training', label: 'Einteilung' },
+  { id: 'overview', label: 'Spiele' },
   { id: 'data', label: 'Daten' },
 ]
 
