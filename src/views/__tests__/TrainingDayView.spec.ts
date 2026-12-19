@@ -98,7 +98,7 @@ describe('TrainingDayView (Integration)', () => {
 
     // Schritt 7: "Neue Einteilung" (Retry) liefert einen anderen Vorschlag.
     const beforeRetry = JSON.stringify(roundDraft.doublesCourts)
-    const retryButton = wrapper.findAll('button').find((b) => b.text() === 'Neue Einteilung')!
+    const retryButton = wrapper.find('button[aria-label="Neue Einteilung"]')
     await retryButton.trigger('click')
     await nextTick()
     expect(JSON.stringify(roundDraft.doublesCourts)).not.toBe(beforeRetry)
