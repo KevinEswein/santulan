@@ -194,10 +194,10 @@ const roundSummaries = computed(() => {
               <template v-for="match in summary.matches" :key="match.fieldNumber">
                 <div
                   v-if="match.kind === 'doubles'"
-                  class="flex items-center gap-3 whitespace-nowrap px-3 text-sm"
+                  class="flex items-center gap-2 whitespace-nowrap px-2 text-sm sm:gap-3 sm:px-3"
                 >
                   <span
-                    class="w-14 shrink-0 text-xs font-semibold"
+                    class="min-w-12 shrink-0 text-xs font-semibold sm:w-14"
                     :class="match.annoying ? 'text-red-800' : 'text-slate-500'"
                   >
                     Feld {{ match.fieldNumber }}
@@ -227,9 +227,9 @@ const roundSummaries = computed(() => {
                   >
                 </div>
 
-                <div v-else class="flex items-center gap-3 whitespace-nowrap px-3 text-sm">
+                <div v-else class="flex items-center gap-2 whitespace-nowrap px-2 text-sm sm:gap-3 sm:px-3">
                   <span
-                    class="w-14 shrink-0 text-xs font-semibold"
+                    class="min-w-12 shrink-0 text-xs font-semibold sm:w-14"
                     :class="match.annoying ? 'text-red-800' : 'text-slate-500'"
                   >
                     Feld {{ match.fieldNumber }}
@@ -256,9 +256,9 @@ const roundSummaries = computed(() => {
 
               <div
                 v-if="summary.pausedPlayers.length > 0"
-                class="flex items-center gap-3 whitespace-nowrap px-3 text-sm text-slate-500"
+                class="flex items-center gap-2 whitespace-nowrap px-2 text-sm sm:gap-3 sm:px-3 text-slate-500"
               >
-                <span class="w-14 shrink-0 text-xs font-semibold">Pause</span>
+                <span class="min-w-12 shrink-0 text-xs font-semibold sm:w-14">Pause</span>
                 <span class="flex-1 text-center text-slate-400"
                   ><template v-for="(p, i) in summary.pausedPlayers" :key="p.id"
                     ><HighlightableName

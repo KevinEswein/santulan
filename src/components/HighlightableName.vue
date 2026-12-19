@@ -9,7 +9,7 @@ const emit = defineEmits<{ toggle: [id: string] }>()
 -->
 <template>
   <span
-    class="inline-block cursor-pointer px-1 py-2"
+    class="inline-block cursor-pointer px-0.5 py-2"
     :class="selected ? 'bg-yellow-200' : 'hover:bg-slate-100'"
     @click.stop="emit('toggle', id)"
   >{{ name }}</span>
