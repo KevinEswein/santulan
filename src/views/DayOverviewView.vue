@@ -179,9 +179,17 @@ const roundSummaries = computed(() => {
         <p v-if="roundSummaries.length === 0" class="text-slate-500">
           Noch keine Runde bestätigt.
         </p>
-        <section v-for="summary in roundSummaries" :key="summary.id">
+        <!-- Neueste Runde oben und mit dickerem Rahmen hervorgehoben. -->
+        <section
+          v-for="(summary, index) in [...roundSummaries].reverse()"
+          :key="summary.id"
+          data-testid="round-summary"
+        >
           <h3 class="mb-2 text-sm font-semibold text-slate-500">Runde {{ summary.number }}</h3>
-          <div class="overflow-x-auto rounded-xl border border-slate-300 bg-white">
+          <div
+            class="overflow-x-auto rounded-xl bg-white"
+            :class="index === 0 ? 'border-2 border-slate-500' : 'border border-slate-300'"
+          >
             <div class="divide-y divide-slate-100">
               <template v-for="match in summary.matches" :key="match.fieldNumber">
                 <div
@@ -267,7 +275,7 @@ const roundSummaries = computed(() => {
         </section>
       </div>
 
-      <h2 class="pt-4 text-lg font-semibold">Übersicht</h2>
+      <h2 class="pt-10 text-lg font-semibold">Übersicht</h2>
       <div class="overflow-x-auto rounded-xl border border-slate-300 bg-white">
         <table class="w-full border-collapse text-sm">
           <thead>

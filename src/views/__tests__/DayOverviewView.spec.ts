@@ -28,6 +28,13 @@ describe('DayOverviewView', () => {
     confirmRound()
 
     const wrapper = mount(DayOverviewView)
+
+    // Neueste Runde steht oben und ist hervorgehoben.
+    const summaries = () => wrapper.findAll('[data-testid="round-summary"]')
+    expect(summaries().map((s) => s.find('h3').text())).toEqual(['Runde 2', 'Runde 1'])
+    expect(summaries()[0].find('div').classes()).toContain('border-2')
+    expect(summaries()[1].find('div').classes()).not.toContain('border-2')
+
     const dialog = () => wrapper.find('[data-testid="confirm-dialog"]')
     const undoButton = () =>
       wrapper.findAll('button').find((b) => b.text() === 'Letzte Runde rückgängig')!
