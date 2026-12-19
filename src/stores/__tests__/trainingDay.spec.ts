@@ -128,4 +128,17 @@ describe('trainingDay store', () => {
     expect(reloaded.finished).toHaveLength(1)
     expect(reloaded.finished[0].rounds).toHaveLength(1)
   })
+
+  it('merkt sich doofe Felder und verwirft beim Verkleinern die, die es nicht mehr gibt', () => {
+    const store = useTrainingDayStore()
+    store.startDay('2026-11-19', 4, [4, 2, 2, 7])
+    expect(store.current?.annoyingFields).toEqual([2, 4])
+
+    store.toggleAnnoyingField(1)
+    store.toggleAnnoyingField(2)
+    expect(store.current?.annoyingFields).toEqual([1, 4])
+
+    store.setFieldCount(3)
+    expect(store.current?.annoyingFields).toEqual([1])
+  })
 })

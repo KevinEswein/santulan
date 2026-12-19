@@ -168,4 +168,54 @@ describe('roundDraft store', () => {
     expect(draft.singlesCountByPlayer('p3')).toBe(1)
     expect(draft.singlesCountByPlayer('p4')).toBe(0)
   })
+
+  it('übernimmt Feldnummern und doofe Felder aus dem Vorschlag in die bestätigte Runde', () => {
+    // 6 Spieler auf 2 Feldern: 1 Doppel + 1 Einzel. Feld 1 ist doof, niemand war schon dort:
+    // bei Gleichstand bekommt das Einzel das doofe Feld.
+    const trainingDay = setupDayWith(['p1', 'p2', 'p3', 'p4', 'p5', 'p6'], 2)
+    trainingDay.toggleAnnoyingField(1)
+    const draft = useRoundDraftStore()
+    draft.toggleSingles('p5')
+    draft.toggleSingles('p6')
+    draft.startProposal()
+    expect(draft.courtFieldNumbers).toEqual([2])
+    expect(draft.singlesFieldNumber).toBe(1)
+
+    draft.confirm()
+    const round = trainingDay.current!.rounds[0]
+    expect(round.courts[0].fieldNumber).toBe(2)
+    expect(round.singles?.fieldNumber).toBe(1)
+    expect(round.annoyingFields).toEqual([1])
+    expect(draft.annoyingCountByPlayer('p5')).toBe(1)
+    expect(draft.annoyingCountByPlayer('p1')).toBe(0)
+  })
+
+  it('bricht die Einteilung ab und behält die Pause-/Einzel-Auswahl', () => {
+    const trainingDay = setupDayWith(
+      Array.from({ length: 11 }, (_, i) => `p${i + 1}`),
+      3,
+    )
+    const draft = useRoundDraftStore()
+    draft.togglePaused('p1')
+    draft.toggleSingles('p2')
+    draft.toggleSingles('p3')
+    draft.startProposal()
+    draft.retry()
+    expect(draft.doublesCourts).not.toBeNull()
+
+    draft.cancelProposal()
+    expect(draft.doublesCourts).toBeNull()
+    expect(draft.discardedProposals).toEqual([])
+    expect(draft.pausedIds).toEqual(['p1'])
+    expect(draft.singlesIds).toEqual(['p2', 'p3'])
+    expect(trainingDay.current?.rounds).toHaveLength(0)
+
+    // Ein Nachzügler kommt dazu: 12 Spieler -> keine Pause, kein Einzel mehr nötig. Die Auswahl
+    // lässt sich wieder ändern.
+    trainingDay.addToStrengthOrder('p12')
+    draft.togglePaused('p1')
+    draft.toggleSingles('p2')
+    draft.toggleSingles('p3')
+    expect(draft.canStartProposal).toBe(true)
+  })
 })

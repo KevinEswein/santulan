@@ -1,6 +1,10 @@
 /**
  * Konfiguration des Einteilungs-Algorithmus (SPEC.md, "Einteilungs-Algorithmus für die
  * Doppel"). Alle drei Werte sind reine Fairness-Policy, keine Performance-Parameter.
+ *
+ * Für das "Doofe Feld" (Kriterium 1) gibt es bewusst weder Gewicht noch Toleranz: es steht über
+ * allen anderen Kriterien und wird nie gegen sie abgewogen. Die Strafform (k² für die k-te
+ * Wiederholung) steht in `annoyingFields.ts`.
  */
 export interface SchedulerConfig {
   /**

@@ -4,6 +4,7 @@ import draggable from 'vuedraggable'
 import { useMembersStore } from '@/stores/members'
 import { useTrainingDayStore } from '@/stores/trainingDay'
 import { useRoundDraftStore } from '@/stores/roundDraft'
+import MemberEditDialog from '@/components/MemberEditDialog.vue'
 
 /**
  * Eine einzige Liste für Anwesenheit und Stärken-Reihenfolge (SPEC.md, Schritte 1-3): oben die
@@ -11,6 +12,11 @@ import { useRoundDraftStore } from '@/stores/roundDraft'
  * darunter die übrigen aktiven Mitglieder. Antippen eines übrigen Mitglieds hängt es als
  * schwächsten Anwesenden an. Entfernen geht nur über ✕, damit ein Antippen beim Sortieren auf
  * dem Handy niemanden versehentlich herausnimmt.
+ *
+ * Bearbeiten-Modus ("Bearbeiten"/"Fertig"): Antippen öffnet stattdessen einen Dialog zum
+ * Umbenennen oder Entfernen, Sortieren ist dann aus. Entfernen löscht den Spieler; hat er heute
+ * oder an einem früheren Tag schon gespielt, wird er nur unsichtbar archiviert, damit seine
+ * Runden (und der Import von Backups) weiter auf ihn verweisen können.
  */
 const members = useMembersStore()
 const trainingDay = useTrainingDayStore()
@@ -19,6 +25,8 @@ const roundDraft = useRoundDraftStore()
 const newName = ref('')
 const error = ref('')
 const locked = computed(() => roundDraft.doublesCourts !== null)
+const editing = ref(false)
+const editingId = ref<string | null>(null)
 
 function reportError(e: unknown) {
   error.value = e instanceof Error ? e.message : String(e)
@@ -60,6 +68,53 @@ function remove(id: string) {
   error.value = ''
   try {
     trainingDay.removeFromStrengthOrder(id)
+    roundDraft.dropPlayer(id)
+  } catch (e) {
+    reportError(e)
+  }
+}
+
+function onTileClick(id: string) {
+  if (editing.value) {
+    editingId.value = id
+  } else {
+    add(id)
+  }
+}
+
+/** Anwesende Spieler stecken während einer offenen Einteilung im Vorschlag. */
+const removeBlockedHint = computed(() =>
+  editingId.value && locked.value && order.value.includes(editingId.value)
+    ? 'Entfernen ist während einer offenen Einteilung nicht möglich. Erst dort „Abbrechen“ tippen.'
+    : undefined,
+)
+
+function saveName(name: string) {
+  if (!editingId.value) return
+  error.value = ''
+  try {
+    members.rename(editingId.value, name)
+    editingId.value = null
+  } catch (e) {
+    reportError(e)
+  }
+}
+
+function removeMember() {
+  const id = editingId.value
+  if (!id) return
+  error.value = ''
+  try {
+    if (order.value.includes(id)) {
+      roundDraft.dropPlayer(id)
+      trainingDay.removeFromStrengthOrder(id)
+    }
+    if (trainingDay.referencesPlayer(id)) {
+      members.setArchived(id, true)
+    } else {
+      members.remove(id)
+    }
+    editingId.value = null
   } catch (e) {
     reportError(e)
   }
@@ -82,12 +137,23 @@ function addMember() {
 
 <template>
   <section>
-    <h2 class="mb-1 text-lg font-semibold">
-      Spieler:innen ({{ order.length }})
-    </h2>
-    <p class="mb-3 text-sm text-slate-500">
-      Spieler in der Reihenfolge ihrer Stärke antippen (stärkster zuerst). Grün markierte per Ziehen
-      umsortieren, mit ✕ entfernen.
+    <div class="mb-1 flex items-center justify-between gap-3">
+      <h2 class="text-lg font-semibold">Spieler:innen</h2>
+      <button
+        type="button"
+        class="rounded-lg px-3 py-1 text-sm font-medium"
+        :class="editing ? 'bg-slate-800 text-white' : 'border border-slate-300 bg-white text-slate-700'"
+        :aria-pressed="editing"
+        @click="editing = !editing"
+      >
+        {{ editing ? 'Fertig' : 'Bearbeiten' }}
+      </button>
+    </div>
+    <p v-if="editing" class="mb-3 text-sm text-slate-500">
+      Zum Umbenennen oder Entfernen einen Spieler antippen.
+    </p>
+    <p v-else class="mb-3 text-sm text-slate-500">
+      Spieler in der Reihenfolge ihrer Stärke.<br>Grün markierte per Ziehen umsortieren.
     </p>
 
     <!-- Rechter Außenabstand (nur mobil) bei beiden Listen: rechts bleibt ein freier Streifen zum
@@ -98,7 +164,7 @@ function addMember() {
     <draggable
       v-model="order"
       :item-key="(id: string) => id"
-      :disabled="locked"
+      :disabled="locked || editing"
       chosen-class="bg-emerald-800!"
       ghost-class="bg-emerald-800!"
       drag-class="bg-emerald-800!"
@@ -108,11 +174,17 @@ function addMember() {
       <template #item="{ element, index }">
         <div
           class="relative flex items-center gap-3 rounded-xl bg-emerald-600 px-3 py-3 text-lg font-medium text-white shadow"
-          :class="locked ? 'opacity-50' : 'cursor-grab'"
+          :class="editing ? 'cursor-pointer' : locked ? 'opacity-50' : 'cursor-grab'"
+          :role="editing ? 'button' : undefined"
+          :tabindex="editing ? 0 : undefined"
+          :aria-label="editing ? `${nameFor(element)} bearbeiten` : undefined"
+          @click="editing && onTileClick(element)"
+          @keydown.enter="editing && onTileClick(element)"
         >
           <span class="w-8 text-right font-mono text-base text-emerald-100">{{ index + 1 }}.</span>
           <span class="flex-1">{{ nameFor(element) }}</span>
           <svg
+            v-if="!editing"
             class="pointer-events-none absolute left-1/2 top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 text-emerald-300 sm:hidden"
             viewBox="0 0 20 20"
             fill="none"
@@ -124,7 +196,9 @@ function addMember() {
             <line x1="3" y1="7" x2="17" y2="7" />
             <line x1="3" y1="13" x2="17" y2="13" />
           </svg>
+          <span v-if="editing" class="px-2 text-emerald-100" aria-hidden="true">✎</span>
           <button
+            v-else
             type="button"
             :disabled="locked"
             class="px-2 text-emerald-100 hover:text-white disabled:opacity-30"
@@ -146,12 +220,14 @@ function addMember() {
         v-for="member in absentMembers"
         :key="member.id"
         type="button"
-        :disabled="locked"
+        :disabled="locked && !editing"
         class="flex items-center gap-3 rounded-xl border border-slate-300 bg-white px-3 py-3 text-left text-lg font-medium text-slate-800 shadow transition disabled:opacity-50"
-        @click="add(member.id)"
+        :aria-label="editing ? `${member.name} bearbeiten` : undefined"
+        @click="onTileClick(member.id)"
       >
         <span class="w-8" aria-hidden="true"></span>
         <span class="flex-1">{{ member.name }}</span>
+        <span v-if="editing" class="px-2 text-slate-400" aria-hidden="true">✎</span>
       </button>
     </div>
 
@@ -174,5 +250,14 @@ function addMember() {
       </button>
     </form>
     <p v-if="error" class="mt-2 text-red-600">{{ error }}</p>
+
+    <MemberEditDialog
+      v-if="editingId"
+      :name="nameFor(editingId)"
+      :remove-blocked-hint="removeBlockedHint"
+      @save="saveName"
+      @remove="removeMember"
+      @cancel="editingId = null"
+    />
   </section>
 </template>

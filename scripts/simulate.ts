@@ -1,5 +1,8 @@
 /**
- * `npm run simulate [-- --tolerance=<Punkte>]`
+ * `npm run simulate [-- --tolerance=<Punkte>] [--annoying-field=<Feldnummer>]`
+ *
+ * Mit `--annoying-field` ist dieses Feld in jedem Szenario ein "doofes Feld" (sofern es das Feld
+ * dort gibt); die Tabelle zeigt dann zusätzlich, wie oft ein Spieler höchstens darauf stand.
  *
  * Spielt die vier Szenarien aus SPEC.md ("Tests und Nachweis der Fairness") je 10 Runden durch
  * und druckt Fairness-Kennzahlen. Nutzt relative statt aliasierte Imports, weil `tsx` die
@@ -9,6 +12,7 @@
 import { computeAttendanceSplit } from '../src/scheduler/attendance'
 import { scheduleDoubles } from '../src/scheduler/scheduleDoubles'
 import { buildPairCounts, partnersOf } from '../src/scheduler/history'
+import { buildAnnoyingFieldCounts } from '../src/scheduler/annoyingFields'
 import { defaultSchedulerConfig } from '../src/scheduler/config'
 import type { Round } from '../src/types'
 import type { DoublesPlayer } from '../src/scheduler/types'
@@ -40,6 +44,11 @@ function parseTolerance(): number {
   return defaultSchedulerConfig.balanceTolerance
 }
 
+function parseAnnoyingField(): number | null {
+  const flag = process.argv.find((arg) => arg.startsWith('--annoying-field='))
+  return flag ? Number(flag.split('=')[1]) : null
+}
+
 /** Wählt die `count` Spieler mit dem niedrigsten Zähler aus `pool`, Ties nach fixer Reihenfolge. */
 function pickFewest(pool: string[], counter: Map<string, number>, count: number): string[] {
   return pool
@@ -48,7 +57,9 @@ function pickFewest(pool: string[], counter: Map<string, number>, count: number)
     .slice(0, count)
 }
 
-function runScenario(scenario: Scenario, tolerance: number) {
+function runScenario(scenario: Scenario, tolerance: number, annoyingField: number | null) {
+  const annoyingFields =
+    annoyingField !== null && annoyingField <= scenario.fieldCount ? [annoyingField] : []
   const config = { ...defaultSchedulerConfig, balanceTolerance: tolerance }
   const ids = Array.from({ length: scenario.playerCount }, (_, i) => `p${i + 1}`)
   // Rang 1 von n hat Stärke n (SPEC.md) — fixe Stärken-Reihenfolge für das ganze Szenario.
@@ -82,6 +93,9 @@ function runScenario(scenario: Scenario, tolerance: number) {
         history,
         discardedProposals: [],
         seed: scenario.playerCount * 1000 + round,
+        singles: singlesIds.length === 2 ? [singlesIds[0], singlesIds[1]] : undefined,
+        fieldCount: scenario.fieldCount,
+        annoyingFields,
       },
       config,
     )
@@ -94,12 +108,13 @@ function runScenario(scenario: Scenario, tolerance: number) {
 
     history.push({
       id: `round-${round}`,
-      courts: result.courts.map((court, i) => ({ fieldNumber: i + 1, ...court })),
+      courts: result.courts.map((court, i) => ({ fieldNumber: result.courtFieldNumbers[i], ...court })),
       singles:
-        singlesIds.length === 2
-          ? { fieldNumber: split.doublesCourtCount + 1, playerA: singlesIds[0], playerB: singlesIds[1] }
+        singlesIds.length === 2 && result.singlesFieldNumber !== null
+          ? { fieldNumber: result.singlesFieldNumber, playerA: singlesIds[0], playerB: singlesIds[1] }
           : undefined,
       pausedPlayerIds: pausedIds,
+      annoyingFields,
     })
 
     for (const id of pausedIds) pauseCounter.set(id, (pauseCounter.get(id) ?? 0) + 1)
@@ -111,6 +126,7 @@ function runScenario(scenario: Scenario, tolerance: number) {
   const maxOpponentRepeat = Math.max(0, ...counts.opponents.values())
 
   const distinctPartnersPerPlayer = ids.map((id) => partnersOf(counts, id).length)
+  const annoyingCounts = buildAnnoyingFieldCounts(history)
 
   return {
     Szenario: scenario.label,
@@ -120,6 +136,9 @@ function runScenario(scenario: Scenario, tolerance: number) {
     'max Gegner-Wdh.': maxOpponentRepeat,
     'ø verschied. Partner': average(distinctPartnersPerPlayer).toFixed(2),
     'min verschied. Partner': Math.min(...distinctPartnersPerPlayer),
+    ...(annoyingField !== null && {
+      'max Doofes Feld': annoyingFields.length > 0 ? Math.max(0, ...annoyingCounts.values()) : '–',
+    }),
   }
 }
 
@@ -130,10 +149,13 @@ function average(values: number[]): number {
 
 function main() {
   const tolerance = parseTolerance()
+  const annoyingField = parseAnnoyingField()
   console.log(
-    `Simulation über ${ROUNDS_PER_SCENARIO} Runden je Szenario, Toleranz = ${tolerance}\n`,
+    `Simulation über ${ROUNDS_PER_SCENARIO} Runden je Szenario, Toleranz = ${tolerance}` +
+      (annoyingField !== null ? `, doofes Feld = ${annoyingField}` : '') +
+      '\n',
   )
-  const rows = SCENARIOS.map((scenario) => runScenario(scenario, tolerance))
+  const rows = SCENARIOS.map((scenario) => runScenario(scenario, tolerance, annoyingField))
   console.table(rows)
 }
 

@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useTrainingDayStore } from '@/stores/trainingDay'
-import TrainingDayView from '@/views/TrainingDayView.vue'
-import DayOverviewView from '@/views/DayOverviewView.vue'
+import TrainingView from '@/views/TrainingView.vue'
+import OverviewView from '@/views/OverviewView.vue'
 import DataView from '@/views/DataView.vue'
 
 type Tab = 'training' | 'overview' | 'data'
 
 const tabs: { id: Tab; label: string }[] = [
-  { id: 'training', label: 'Training' },
-  { id: 'overview', label: 'Übersicht' },
+  { id: 'training', label: 'Einteilung' },
+  { id: 'overview', label: 'Spiele' },
   { id: 'data', label: 'Daten' },
 ]
 
@@ -65,8 +65,8 @@ function formatDate(isoDate: string): string {
       </p>
     </nav>
 
-    <TrainingDayView v-show="tab === 'training'" />
-    <DayOverviewView v-show="tab === 'overview'" />
+    <TrainingView v-show="tab === 'training'" />
+    <OverviewView v-show="tab === 'overview'" />
     <DataView v-show="tab === 'data'" />
   </div>
 </template>

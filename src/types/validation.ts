@@ -24,12 +24,14 @@ const roundSchema = z.object({
   courts: z.array(doubleCourtSchema),
   singles: singlesMatchSchema.optional(),
   pausedPlayerIds: z.array(z.string().min(1)),
+  annoyingFields: z.array(z.number().int().positive()).optional(),
 })
 
 const trainingDaySchema = z.object({
   id: z.string().min(1),
   date: z.string().min(1),
   fieldCount: z.number().int().positive(),
+  annoyingFields: z.array(z.number().int().positive()).optional(),
   status: z.enum(['running', 'finished']),
   strengthOrder: z.array(z.string().min(1)),
   rounds: z.array(roundSchema),
@@ -44,7 +46,8 @@ export const appDataSchema = z.object({
 
 export type ParseAppDataResult = { ok: true; data: AppData } | { ok: false; message: string }
 
-function referencedPlayerIds(day: TrainingDay): string[] {
+/** Alle Spieler-IDs, auf die ein Trainingstag verweist (Reihenfolge und alle Runden). */
+export function referencedPlayerIds(day: TrainingDay): string[] {
   return [
     ...day.strengthOrder,
     ...day.rounds.flatMap((round) => [

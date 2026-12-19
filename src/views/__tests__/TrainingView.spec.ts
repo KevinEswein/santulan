@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 
-import TrainingDayView from '@/views/TrainingDayView.vue'
+import TrainingView from '@/views/TrainingView.vue'
 import { useMembersStore } from '@/stores/members'
 import { useTrainingDayStore } from '@/stores/trainingDay'
 import { useRoundDraftStore } from '@/stores/roundDraft'
@@ -13,7 +13,7 @@ function seedElevenMembers(): string[] {
   return Array.from({ length: 11 }, (_, i) => members.add(`Spieler ${i + 1}`).id)
 }
 
-describe('TrainingDayView (Integration)', () => {
+describe('TrainingView (Integration)', () => {
   beforeEach(() => {
     localStorage.clear()
     freshPinia()
@@ -21,7 +21,7 @@ describe('TrainingDayView (Integration)', () => {
 
   it('durchläuft den kompletten Ablauf: Tag starten, Reihenfolge, Pause/Einzel, Vorschlag, Retry, Tausch, Bestätigen', async () => {
     const ids = seedElevenMembers()
-    const wrapper = mount(TrainingDayView)
+    const wrapper = mount(TrainingView)
     const trainingDay = useTrainingDayStore()
     const roundDraft = useRoundDraftStore()
 
@@ -98,7 +98,7 @@ describe('TrainingDayView (Integration)', () => {
 
     // Schritt 7: "Neue Einteilung" (Retry) liefert einen anderen Vorschlag.
     const beforeRetry = JSON.stringify(roundDraft.doublesCourts)
-    const retryButton = wrapper.findAll('button').find((b) => b.text() === 'Neue Einteilung')!
+    const retryButton = wrapper.find('button[aria-label="Neue Einteilung"]')
     await retryButton.trigger('click')
     await nextTick()
     expect(JSON.stringify(roundDraft.doublesCourts)).not.toBe(beforeRetry)
@@ -134,7 +134,7 @@ describe('TrainingDayView (Integration)', () => {
   it('beendet den Trainingstag erst nach Bestätigung im Dialog', async () => {
     const trainingDay = useTrainingDayStore()
     trainingDay.startDay('2026-11-19', 3)
-    const wrapper = mount(TrainingDayView)
+    const wrapper = mount(TrainingView)
     const dialog = () => wrapper.find('[data-testid="confirm-dialog"]')
     const endButton = () => wrapper.findAll('button').find((b) => b.text().includes('beenden'))!
 
@@ -159,5 +159,24 @@ describe('TrainingDayView (Integration)', () => {
     await dialog().findAll('button').find((b) => b.text() === 'Ja')!.trigger('click')
     expect(trainingDay.current).toBeNull()
     expect(trainingDay.finished).toHaveLength(1)
+  })
+
+  it('startet den Trainingstag mit dem gewählten doofen Feld und lässt es in der Kopfzeile ändern', async () => {
+    const wrapper = mount(TrainingView)
+    const trainingDay = useTrainingDayStore()
+    const picker = () => wrapper.find('[data-testid="annoying-field-picker"]')
+
+    // Standard: 3 Felder -> Knöpfe 1 bis 3. Feld 3 als doof markieren und starten.
+    expect(picker().findAll('button').map((b) => b.text())).toEqual(['1', '2', '3'])
+    await picker().findAll('button')[2].trigger('click')
+    expect(picker().findAll('button')[2].attributes('aria-pressed')).toBe('true')
+    await wrapper.find('form').trigger('submit')
+    expect(trainingDay.current?.annoyingFields).toEqual([3])
+
+    // In der Kopfzeile: Feld 1 dazunehmen, Feld 3 wieder abwählen.
+    await nextTick()
+    await picker().findAll('button')[0].trigger('click')
+    await picker().findAll('button')[2].trigger('click')
+    expect(trainingDay.current?.annoyingFields).toEqual([1])
   })
 })

@@ -2,12 +2,12 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 
-import DayOverviewView from '@/views/DayOverviewView.vue'
+import OverviewView from '@/views/OverviewView.vue'
 import { useMembersStore } from '@/stores/members'
 import { useTrainingDayStore } from '@/stores/trainingDay'
 import { freshPinia } from '@/test/setupPinia'
 
-describe('DayOverviewView', () => {
+describe('OverviewView', () => {
   beforeEach(() => {
     localStorage.clear()
     freshPinia()
@@ -27,7 +27,14 @@ describe('DayOverviewView', () => {
     confirmRound()
     confirmRound()
 
-    const wrapper = mount(DayOverviewView)
+    const wrapper = mount(OverviewView)
+
+    // Neueste Runde steht oben und ist hervorgehoben.
+    const summaries = () => wrapper.findAll('[data-testid="round-summary"]')
+    expect(summaries().map((s) => s.find('h3').text())).toEqual(['Runde 2', 'Runde 1'])
+    expect(summaries()[0].find('div').classes()).toContain('border-2')
+    expect(summaries()[1].find('div').classes()).not.toContain('border-2')
+
     const dialog = () => wrapper.find('[data-testid="confirm-dialog"]')
     const undoButton = () =>
       wrapper.findAll('button').find((b) => b.text() === 'Letzte Runde rückgängig')!

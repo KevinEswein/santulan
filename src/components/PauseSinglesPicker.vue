@@ -15,9 +15,19 @@ function nameFor(id: string): string {
   return members.byId(id)?.name ?? '?'
 }
 
+/** Zeile "x× Doofes Feld bisher" nur an Tagen, an denen es ein doofes Feld gibt oder gab. */
+const showAnnoying = computed(() => {
+  const day = trainingDay.current
+  if (!day) return false
+  return (
+    (day.annoyingFields ?? []).length > 0 ||
+    day.rounds.some((round) => (round.annoyingFields ?? []).length > 0)
+  )
+})
+
 function pauseLabel(id: string): string {
   const count = roundDraft.pauseCountByPlayer(id)
-  return `${count} ${count === 1 ? 'Pause' : 'Pausen'} bisher`
+  return `${count}× Pause`
 }
 </script>
 
@@ -55,7 +65,10 @@ function pauseLabel(id: string): string {
           >
             <span class="block font-medium">{{ nameFor(id) }}</span>
             <span class="block text-xs opacity-80">
-              {{ roundDraft.singlesCountByPlayer(id) }} Einzel bisher
+              {{ roundDraft.singlesCountByPlayer(id) }}× Einzel
+            </span>
+            <span v-if="showAnnoying" class="block text-xs opacity-80">
+              {{ roundDraft.annoyingCountByPlayer(id) }}× Doofes Feld
             </span>
           </button>
         </div>
@@ -81,6 +94,9 @@ function pauseLabel(id: string): string {
             <span class="block font-medium">{{ nameFor(id) }}</span>
             <span class="block text-xs opacity-80">
               {{ pauseLabel(id) }}
+            </span>
+            <span v-if="showAnnoying" class="block text-xs opacity-80">
+              {{ roundDraft.annoyingCountByPlayer(id) }}× Doofes Feld
             </span>
           </button>
         </div>

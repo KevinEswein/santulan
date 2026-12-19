@@ -41,6 +41,11 @@ export interface Round {
   courts: DoubleCourt[]
   singles?: SinglesMatch
   pausedPlayerIds: string[]
+  /**
+   * Feldnummern, die in dieser Runde "doofe Felder" waren (Stand bei der Einteilung). Daraus
+   * zählt die App, wie oft jemand heute schon dort stand. Fehlt in Daten von vor dieser Funktion.
+   */
+  annoyingFields?: number[]
 }
 
 export type TrainingDayStatus = 'running' | 'finished'
@@ -56,6 +61,11 @@ export interface TrainingDay {
   /** ISO-Datum (YYYY-MM-DD). */
   date: string
   fieldCount: number
+  /**
+   * Feldnummern der "doofen Felder" (UI-Begriff, z. B. ohne Bodenmarkierung): dort soll möglichst
+   * niemand mehrmals spielen — oberste Priorität der Einteilung. Leer oder fehlend = keines.
+   */
+  annoyingFields?: number[]
   status: TrainingDayStatus
   strengthOrder: string[]
   rounds: Round[]
