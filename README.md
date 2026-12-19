@@ -52,8 +52,8 @@ flowchart TD
   main["main.ts"] --> App["App.vue<br/>Tab-Leiste"]
 
   subgraph views["src/views/ – Reiter"]
-    TDV["TrainingDayView<br/>Training"]
-    DOV["DayOverviewView<br/>Übersicht"]
+    TDV["TrainingView<br/>Training"]
+    DOV["OverviewView<br/>Übersicht"]
     DV["DataView<br/>Daten: Export / Import"]
   end
 

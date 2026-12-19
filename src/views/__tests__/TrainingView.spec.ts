@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 
-import TrainingDayView from '@/views/TrainingDayView.vue'
+import TrainingView from '@/views/TrainingView.vue'
 import { useMembersStore } from '@/stores/members'
 import { useTrainingDayStore } from '@/stores/trainingDay'
 import { useRoundDraftStore } from '@/stores/roundDraft'
@@ -13,7 +13,7 @@ function seedElevenMembers(): string[] {
   return Array.from({ length: 11 }, (_, i) => members.add(`Spieler ${i + 1}`).id)
 }
 
-describe('TrainingDayView (Integration)', () => {
+describe('TrainingView (Integration)', () => {
   beforeEach(() => {
     localStorage.clear()
     freshPinia()
@@ -21,7 +21,7 @@ describe('TrainingDayView (Integration)', () => {
 
   it('durchläuft den kompletten Ablauf: Tag starten, Reihenfolge, Pause/Einzel, Vorschlag, Retry, Tausch, Bestätigen', async () => {
     const ids = seedElevenMembers()
-    const wrapper = mount(TrainingDayView)
+    const wrapper = mount(TrainingView)
     const trainingDay = useTrainingDayStore()
     const roundDraft = useRoundDraftStore()
 
@@ -134,7 +134,7 @@ describe('TrainingDayView (Integration)', () => {
   it('beendet den Trainingstag erst nach Bestätigung im Dialog', async () => {
     const trainingDay = useTrainingDayStore()
     trainingDay.startDay('2026-11-19', 3)
-    const wrapper = mount(TrainingDayView)
+    const wrapper = mount(TrainingView)
     const dialog = () => wrapper.find('[data-testid="confirm-dialog"]')
     const endButton = () => wrapper.findAll('button').find((b) => b.text().includes('beenden'))!
 
@@ -162,7 +162,7 @@ describe('TrainingDayView (Integration)', () => {
   })
 
   it('startet den Trainingstag mit dem gewählten doofen Feld und lässt es in der Kopfzeile ändern', async () => {
-    const wrapper = mount(TrainingDayView)
+    const wrapper = mount(TrainingView)
     const trainingDay = useTrainingDayStore()
     const picker = () => wrapper.find('[data-testid="annoying-field-picker"]')
 

@@ -185,8 +185,8 @@ implementation began — treat them as binding, not as open questions:
 
 - **No vue-router.** SPEC.md describes one continuous flow, not navigable URLs. `App.vue` holds
   three always-mounted views (`v-show`, not `v-if`, so local component state survives tab
-  switches) behind a plain `ref<Tab>` tab strip: `TrainingDayView` (the SPEC.md step 1-10 flow),
-  `DayOverviewView` (step 11), `DataView` (export/import).
+  switches) behind a plain `ref<Tab>` tab strip: `TrainingView` (the SPEC.md step 1-10 flow),
+  `OverviewView` (step 11), `DataView` (export/import).
 - **`src/stores/roundDraft.ts`** is the non-persisted store holding the round currently being
   built (pause/singles selection, the live `DoubleCourtProposal[]`, accumulated discarded
   proposals for Retry). It is the only caller of `scheduleDoubles`/`computeAttendanceSplit` from
@@ -234,7 +234,7 @@ implementation began — treat them as binding, not as open questions:
   installed, and a from-scratch Playwright/Chromium install fails at launch
   (`libasound.so.2` missing) with no path to fix it — `apt-get` itself is permission-denied here.
   Substituted with a `@vue/test-utils` integration test
-  (`src/views/__tests__/TrainingDayView.spec.ts`) that mounts the real `TrainingDayView` tree
+  (`src/views/__tests__/TrainingView.spec.ts`) that mounts the real `TrainingView` tree
   with real Pinia stores and drives it by DOM clicks through the entire SPEC.md flow once (start
   day → build roster → pause/singles → start proposal → retry → swap → confirm), plus
   `DataView.spec.ts` for the import paths. Two jsdom-specific gotchas worth knowing for future UI
