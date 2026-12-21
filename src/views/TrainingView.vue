@@ -54,6 +54,13 @@ async function confirmOrder() {
   window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })
 }
 
+// Ändert sich die Anwesenheit (oder die Felderzahl), passt die Pause-/Einzel-Auswahl evtl. nicht
+// mehr, z. B. bei 5 -> 4 Anwesenden ist keine Pause mehr nötig. Dann sofort zurücksetzen.
+watch(
+  () => roundDraft.attendanceSplit,
+  () => roundDraft.fitSelectionToSplit(),
+)
+
 // Weniger Felder: doofe Felder, die es nicht mehr gibt, abwählen.
 watch(newFieldCount, (count) => {
   newAnnoyingFields.value = newAnnoyingFields.value.filter((n) => n <= count)

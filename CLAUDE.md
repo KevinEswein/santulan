@@ -204,6 +204,10 @@ implementation began — treat them as binding, not as open questions:
   - `togglePaused`/`toggleSingles` are locked out once `doublesCourts` is set (throws) — after
     "Einteilung starten", moving someone between roles is **only** possible through `swap`
     (SPEC.md step 8 is explicit that swapping covers Doppel/Einzel/Pause alike).
+  - `fitSelectionToSplit()` (2026-12-21, user request): when attendance or field count changes
+    so that fewer pauses/singles are needed than are selected, that selection is cleared
+    entirely (not trimmed — which picks to keep would be arbitrary); if it still fits, it stays.
+    Called by a `watch` on `attendanceSplit` in `TrainingView`, so every change path is covered.
   - `swap(a, b)` works by `locate()`-ing each id's current slot (court+team+position, singles
     slot, or paused index) and writing the other id into that same slot — one generic mechanism
     for all three roles, rather than three special-cased swap functions.

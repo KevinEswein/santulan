@@ -278,4 +278,37 @@ describe('TrainingView (Integration)', () => {
     const weiter = wrapper.findAll('button').find((b) => b.text() === 'Weiter')!
     expect(weiter.attributes('disabled')).toBeDefined()
   })
+
+  it('setzt eine nicht mehr nötige Pause zurück, sobald ein Spieler die Anwesenheit verlässt', async () => {
+    const members = useMembersStore()
+    const trainingDay = useTrainingDayStore()
+    const roundDraft = useRoundDraftStore()
+    const ids = ['Anna', 'Ben', 'Cem', 'Dora', 'Emil'].map((name) => members.add(name).id)
+    trainingDay.startDay('2026-12-21', 2)
+    ids.forEach((id) => trainingDay.addToStrengthOrder(id))
+    const wrapper = mount(TrainingView)
+    await clickWeiterAndAnswer(wrapper, 'Ja')
+
+    // 5 Anwesende: 1 Pause. Emil pausiert.
+    const picker = () =>
+      wrapper
+        .findAll('section')
+        .find((s) => s.find('h2').exists() && s.find('h2').text() === 'Einzel & Pause')!
+    await picker()
+      .findAll('button')
+      .find((b) => b.text().startsWith('Emil'))!
+      .trigger('click')
+    expect(roundDraft.pausedIds).toEqual([ids[4]])
+
+    // Anna verlässt die Anwesenheit (✕): 4 Anwesende, keine Pause mehr nötig.
+    await wrapper
+      .find('[data-testid="strength-order"]')
+      .findAll('.bg-emerald-600')[0]
+      .find('button')
+      .trigger('click')
+    await nextTick()
+    expect(roundDraft.pausedIds).toEqual([])
+    expect(roundDraft.canStartProposal).toBe(true)
+    expect(picker().text()).not.toContain('Wer pausiert?')
+  })
 })
