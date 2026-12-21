@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick } from 'vue'
 import { useMembersStore } from '@/stores/members'
 import { useTrainingDayStore } from '@/stores/trainingDay'
 import { useRoundDraftStore } from '@/stores/roundDraft'
@@ -24,6 +24,16 @@ const showAnnoying = computed(() => {
     day.rounds.some((round) => (round.annoyingFields ?? []).length > 0)
   )
 })
+
+/**
+ * Nach "Einteilung starten" ans Seitenende, damit "Runde bestätigen" sicher sichtbar ist. Erst
+ * nach dem Rendern steht der Vorschlag (statt dieser Auswahl) auf der Seite.
+ */
+async function startProposal() {
+  roundDraft.startProposal()
+  await nextTick()
+  window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })
+}
 
 function pauseLabel(id: string): string {
   const count = roundDraft.pauseCountByPlayer(id)
@@ -106,7 +116,7 @@ function pauseLabel(id: string): string {
         type="button"
         :disabled="!roundDraft.canStartProposal"
         class="w-full rounded-lg bg-indigo-600 px-4 py-3 font-medium text-white disabled:opacity-40 sm:w-auto"
-        @click="roundDraft.startProposal()"
+        @click="startProposal"
       >
         Einteilung starten
       </button>

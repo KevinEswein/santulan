@@ -99,6 +99,11 @@ describe('TrainingView (Integration)', () => {
     // Schritt 6: Einteilung starten.
     await startButton.trigger('click')
     await nextTick()
+    // Ans Seitenende, damit "Runde bestätigen" sichtbar ist.
+    expect(window.scrollTo).toHaveBeenLastCalledWith({
+      top: document.documentElement.scrollHeight,
+      behavior: 'smooth',
+    })
     // Exakter Überschriften-Vergleich: "Einteilung" steckt auch im Button "Einteilung starten".
     const proposalSection = wrapper
       .findAll('section')
