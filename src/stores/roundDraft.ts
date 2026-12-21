@@ -163,6 +163,23 @@ export const useRoundDraftStore = defineStore('roundDraft', {
     },
 
     /**
+     * Setzt die Pause- bzw. Einzel-Auswahl zurück, sobald sie nicht mehr zur Aufteilung passt,
+     * weil sich Anwesenheit oder Felderzahl geändert haben: Werden weniger (oder keine) Pausen
+     * bzw. Einzel gebraucht als ausgewählt sind, wird die jeweilige Auswahl komplett geleert —
+     * welche der Ausgewählten übrig bleiben sollten, ist nicht eindeutig. Passt sie noch (gleich
+     * viele oder mehr nötig), bleibt sie stehen. Während eines offenen Vorschlags unverändert:
+     * dann gehören die Ausgewählten zum Vorschlag (und die Anwesenheit ist gesperrt).
+     */
+    fitSelectionToSplit() {
+      if (this.doublesCourts) return
+      const split = this.attendanceSplit
+      const pauseCount = split.ok ? split.pauseCount : 0
+      const singlesPlayerCount = split.ok ? split.singlesCount * 2 : 0
+      if (this.pausedIds.length > pauseCount) this.pausedIds = []
+      if (this.singlesIds.length > singlesPlayerCount) this.singlesIds = []
+    },
+
+    /**
      * Verwirft den Vorschlag und kehrt zur Pause-/Einzel-Auswahl zurück, z. B. weil gerade noch
      * ein Spieler gekommen ist. Die Auswahl bleibt erhalten; die Anwesenheitsliste ist wieder
      * bearbeitbar. Verworfene Retry-Vorschläge vergisst die App dabei: die Runde beginnt neu.

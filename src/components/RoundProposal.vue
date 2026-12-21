@@ -7,6 +7,7 @@ import { useRoundDraftStore } from '@/stores/roundDraft'
 const members = useMembersStore()
 const trainingDay = useTrainingDayStore()
 const roundDraft = useRoundDraftStore()
+const emit = defineEmits<{ confirmed: [] }>()
 
 const selected = ref<string | null>(null)
 const confirmError = ref('')
@@ -15,6 +16,7 @@ function onConfirm() {
   confirmError.value = ''
   try {
     roundDraft.confirm()
+    emit('confirmed')
   } catch (e) {
     confirmError.value = e instanceof Error ? e.message : String(e)
   }

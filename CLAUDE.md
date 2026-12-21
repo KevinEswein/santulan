@@ -204,6 +204,10 @@ implementation began — treat them as binding, not as open questions:
   - `togglePaused`/`toggleSingles` are locked out once `doublesCourts` is set (throws) — after
     "Einteilung starten", moving someone between roles is **only** possible through `swap`
     (SPEC.md step 8 is explicit that swapping covers Doppel/Einzel/Pause alike).
+  - `fitSelectionToSplit()` (2026-12-21, user request): when attendance or field count changes
+    so that fewer pauses/singles are needed than are selected, that selection is cleared
+    entirely (not trimmed — which picks to keep would be arbitrary); if it still fits, it stays.
+    Called by a `watch` on `attendanceSplit` in `TrainingView`, so every change path is covered.
   - `swap(a, b)` works by `locate()`-ing each id's current slot (court+team+position, singles
     slot, or paused index) and writing the other id into that same slot — one generic mechanism
     for all three roles, rather than three special-cased swap functions.
@@ -222,6 +226,22 @@ implementation began — treat them as binding, not as open questions:
   weakest present player. Locked (disabled) once "Einteilung starten" ran, like before.
   vuedraggable itself: SPEC.md names drag-and-drop as a pre-approved reason to add a library;
   hand-rolling touch-friendly reordering correctly is the part not worth re-doing.
+- **"Weiter" + order check (2026-12-21)**: until the day has a confirmed round, `TrainingView`
+  shows only a "Weiter" button below `AttendanceList` (user request: coaches didn't realise they
+  must sort first). It opens `StrengthOrderCheckDialog.vue` (order shown for comparison):
+  "Bearbeiten" scrolls to top, "Ja" reveals `PauseSinglesPicker` and scrolls to the bottom. The
+  "checked" flag is local component state keyed to the day id — not persisted, so a reload
+  before the first round asks again; `rounds.length > 0` counts as checked.
+- **After "Runde bestätigen" (2026-12-21)** the app switches to the "Spiele" tab and scrolls to
+  the top (newest round is listed first there): `RoundProposal` emits `confirmed` →
+  `TrainingView` re-emits `roundConfirmed` → `App.vue` (which owns the tab ref) handles it. App
+  also passes the new round's id as `flashRoundId` to `OverviewView`, whose card for it flies in
+  from the left window edge in 0.5 s (`animate-fly-in-left`, keyframes in `src/style.css`'s
+  `@theme`; off with `prefers-reduced-motion`) and is `bg-emerald-600` (like the strength-order
+  tiles; texts white/`emerald-100`/`emerald-200`, doofe field label `red-200`, separators green =
+  invisible, outer border white) for 2 s, then fades back over 1 s. The transition classes
+  (`**:transition-colors` for texts and separators) are only set during that fade, otherwise e.g.
+  the names' hover background would fade slowly forever after.
 - **Export/import (`DataView.vue`)**: export serializes `AppData` from both stores. Import goes
   through `parseAppData()` in `src/types/validation.ts`, which returns `{ ok, data } | { ok:
   false, message }` (same no-throw pattern as `computeAttendanceSplit`): zod shape check, then

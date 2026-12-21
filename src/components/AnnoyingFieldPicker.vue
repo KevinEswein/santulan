@@ -3,7 +3,15 @@
  * Auswahl der "doofen Felder": je Feldnummer ein Knopf zum An-/Abwählen. Keine Auswahl = kein
  * doofes Feld, die Einteilung läuft dann wie gewohnt.
  */
-defineProps<{ fieldCount: number; selected: number[] }>()
+withDefaults(
+  defineProps<{
+    fieldCount: number
+    selected: number[]
+    /** Hintergrund nicht gewählter Knöpfe (der Startbildschirm hebt sie auf dem Handy hervor). */
+    unselectedBg?: string
+  }>(),
+  { unselectedBg: 'bg-white' },
+)
 const emit = defineEmits<{ toggle: [fieldNumber: number] }>()
 </script>
 
@@ -17,7 +25,7 @@ const emit = defineEmits<{ toggle: [fieldNumber: number] }>()
       :class="
         selected.includes(n)
           ? 'border-red-800 bg-red-800 text-white'
-          : 'border-slate-300 bg-white text-slate-700'
+          : ['border-slate-300 text-slate-700', unselectedBg]
       "
       :aria-pressed="selected.includes(n)"
       :aria-label="`Feld ${n} ${selected.includes(n) ? 'ist doof' : 'als doof markieren'}`"

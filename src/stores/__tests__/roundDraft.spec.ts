@@ -33,6 +33,43 @@ describe('roundDraft store', () => {
     })
   })
 
+  it('setzt die Pause-/Einzel-Auswahl zurück, sobald sie nach einer Anwesenheitsänderung nicht mehr passt', () => {
+    const trainingDay = setupDayWith(['p1', 'p2', 'p3', 'p4', 'p5'], 2)
+    const draft = useRoundDraftStore()
+
+    // 5 Anwesende: 1 Pause. Ein weiterer Spieler (6): keine Pause mehr, dafür 1 Einzel.
+    draft.togglePaused('p5')
+    trainingDay.addToStrengthOrder('p6')
+    draft.fitSelectionToSplit()
+    expect(draft.pausedIds).toEqual([])
+
+    // 6 -> 7: Einzel bleibt nötig, die Auswahl bleibt stehen.
+    draft.toggleSingles('p1')
+    draft.toggleSingles('p2')
+    trainingDay.addToStrengthOrder('p7')
+    draft.fitSelectionToSplit()
+    expect(draft.singlesIds).toEqual(['p1', 'p2'])
+
+    // 7 -> 8: weder Pause noch Einzel nötig, beides wird geleert.
+    draft.togglePaused('p7')
+    trainingDay.addToStrengthOrder('p8')
+    draft.fitSelectionToSplit()
+    expect(draft.pausedIds).toEqual([])
+    expect(draft.singlesIds).toEqual([])
+
+    // 9 -> 10 bei 2 Feldern: Pausen 1 -> 2, die eine gewählte Pause bleibt.
+    trainingDay.addToStrengthOrder('p9')
+    draft.togglePaused('p9')
+    trainingDay.addToStrengthOrder('p10')
+    draft.fitSelectionToSplit()
+    expect(draft.pausedIds).toEqual(['p9'])
+
+    // Mehr Felder: 10 Anwesende auf 3 Feldern brauchen keine Pause mehr.
+    trainingDay.setFieldCount(3)
+    draft.fitSelectionToSplit()
+    expect(draft.pausedIds).toEqual([])
+  })
+
   it('lässt Pause-/Einzel-Auswahl nicht über die berechnete Anzahl hinauswachsen und schließt sich gegenseitig aus', () => {
     setupDayWith(
       Array.from({ length: 11 }, (_, i) => `p${i + 1}`),

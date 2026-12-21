@@ -152,9 +152,6 @@ function addMember() {
     <p v-if="editing" class="mb-3 text-sm text-slate-500">
       Zum Umbenennen oder Entfernen einen Spieler antippen.
     </p>
-    <p v-else class="mb-3 text-sm text-slate-500">
-      Spieler in der Reihenfolge ihrer Stärke.<br>Grün markierte per Ziehen umsortieren.
-    </p>
 
     <!-- Rechter Außenabstand (nur mobil) bei beiden Listen: rechts bleibt ein freier Streifen zum
          Scrollen, damit ein Wischen nicht versehentlich eine Kachel verschiebt oder antippt. -->
