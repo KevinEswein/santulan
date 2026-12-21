@@ -23,7 +23,7 @@ Eine Single-Page-App, die beim Vereinstraining Einzel- und Doppelspiele einteilt
 1. Ansicht "Trainingstag": alle Mitglieder als große Schaltflächen. Ein Klick hängt den Spieler an die Stärken-Reihenfolge an. Der erste Klick ist der stärkste Anwesende. Gewählte Spieler sind markiert, die Reihenfolge steht mit Platznummern daneben.
 2. Ich kann Spieler aus der Reihenfolge entfernen und per Drag & Drop umsortieren. Die Reihenfolge bleibt auch zwischen den Runden bearbeitbar.
 3. Neue Mitglieder lege ich direkt in dieser Ansicht an. Sie erscheinen sofort als Schaltfläche.
-4. Ich gebe die Anzahl der Felder an. Einzelne Felder kann ich als „Doofes Feld“ markieren (z. B. ohne Bodenmarkierung), auch noch während des Tages.
+4. Ich gebe die Anzahl der Felder an. Einzelne Felder kann ich als „Doofes Feld“ markieren (z. B. ohne Bodenmarkierung), auch noch während des Tages. Bis zur ersten bestätigten Runde steht unter der Liste nur „Weiter“: Eine Rückfrage zeigt die Reihenfolge und fragt, ob sie nach Stärke sortiert ist. „Bearbeiten“ springt zurück nach oben, „Ja“ zeigt Schritt 5 und springt ans Seitenende.
 5. Die App berechnet nach den Regeln im nächsten Abschnitt, wie viele Spieler Pause machen und ob ein Einzel nötig ist. Diese Spieler wähle ich selbst aus. Neben jedem Namen steht, wie oft er heute schon Pause hatte und wie oft er Einzel gespielt hat; gibt es ein doofes Feld, auch wie oft er schon darauf stand.
 6. "Einteilung starten" verteilt alle übrigen Spieler auf die Doppel. Alle Felder werden gleichzeitig eingeteilt.
 7. "Retry" erzeugt eine erkennbar andere, weiterhin gute Doppel-Einteilung. Pause und Einzel bleiben dabei wie gewählt.

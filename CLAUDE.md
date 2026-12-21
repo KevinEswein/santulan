@@ -222,6 +222,12 @@ implementation began — treat them as binding, not as open questions:
   weakest present player. Locked (disabled) once "Einteilung starten" ran, like before.
   vuedraggable itself: SPEC.md names drag-and-drop as a pre-approved reason to add a library;
   hand-rolling touch-friendly reordering correctly is the part not worth re-doing.
+- **"Weiter" + order check (2026-12-21)**: until the day has a confirmed round, `TrainingView`
+  shows only a "Weiter" button below `AttendanceList` (user request: coaches didn't realise they
+  must sort first). It opens `StrengthOrderCheckDialog.vue` (order shown for comparison):
+  "Bearbeiten" scrolls to top, "Ja" reveals `PauseSinglesPicker` and scrolls to the bottom. The
+  "checked" flag is local component state keyed to the day id — not persisted, so a reload
+  before the first round asks again; `rounds.length > 0` counts as checked.
 - **Export/import (`DataView.vue`)**: export serializes `AppData` from both stores. Import goes
   through `parseAppData()` in `src/types/validation.ts`, which returns `{ ok, data } | { ok:
   false, message }` (same no-throw pattern as `computeAttendanceSplit`): zod shape check, then

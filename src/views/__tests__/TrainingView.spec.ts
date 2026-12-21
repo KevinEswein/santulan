@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 
@@ -13,10 +13,25 @@ function seedElevenMembers(): string[] {
   return Array.from({ length: 11 }, (_, i) => members.add(`Spieler ${i + 1}`).id)
 }
 
+type Wrapper = ReturnType<typeof mount>
+
+async function clickWeiterAndAnswer(wrapper: Wrapper, answer: 'Ja' | 'Bearbeiten') {
+  await wrapper.findAll('button').find((b) => b.text() === 'Weiter')!.trigger('click')
+  const dialog = wrapper.find('[data-testid="strength-order-check-dialog"]')
+  await dialog.findAll('button').find((b) => b.text() === answer)!.trigger('click')
+  await nextTick()
+}
+
 describe('TrainingView (Integration)', () => {
   beforeEach(() => {
     localStorage.clear()
     freshPinia()
+    // jsdom kennt kein window.scrollTo.
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
   })
 
   it('durchläuft den kompletten Ablauf: Tag starten, Reihenfolge, Pause/Einzel, Vorschlag, Retry, Tausch, Bestätigen', async () => {
@@ -62,6 +77,10 @@ describe('TrainingView (Integration)', () => {
     await absentButtons()[0].trigger('click')
     expect(trainingDay.current?.strengthOrder).toEqual(ids)
 
+    // Vor der ersten Runde steht unter der Liste nur "Weiter".
+    // Die Einteilung kommt erst nach der Rückfrage, ob die Reihenfolge stimmt.
+    expect(wrapper.text()).not.toContain('Einzel & Pause')
+    await clickWeiterAndAnswer(wrapper, 'Ja')
     expect(wrapper.text()).toContain('Einzel & Pause')
     // SPEC.md-Beispiel: 11 Spieler auf 3 Feldern -> 2 Doppel, 1 Einzel, 1 Pause.
     expect(wrapper.text()).toContain('2 Doppel')
@@ -178,5 +197,83 @@ describe('TrainingView (Integration)', () => {
     await picker().findAll('button')[0].trigger('click')
     await picker().findAll('button')[2].trigger('click')
     expect(trainingDay.current?.annoyingFields).toEqual([1])
+  })
+
+  it('fragt nach "Weiter", ob die Spieler nach Stärke sortiert sind, und springt dann hoch oder runter', async () => {
+    const members = useMembersStore()
+    const trainingDay = useTrainingDayStore()
+    const ids = ['Anna', 'Ben', 'Cem', 'Dora'].map((name) => members.add(name).id)
+    trainingDay.startDay('2026-12-21', 1)
+    ids.forEach((id) => trainingDay.addToStrengthOrder(id))
+    const wrapper = mount(TrainingView)
+    const dialog = () => wrapper.find('[data-testid="strength-order-check-dialog"]')
+    const weiter = () => wrapper.findAll('button').find((b) => b.text() === 'Weiter')
+
+    // Unter der Spielerliste nur "Weiter", keine Pause-/Einzel-Auswahl, kein "Einteilung starten".
+    expect(weiter()).toBeDefined()
+    expect(wrapper.text()).not.toContain('Einzel & Pause')
+    expect(wrapper.text()).not.toContain('Einteilung starten')
+
+    // Der Dialog zeigt die Reihenfolge mit Platznummern zum Abgleichen (text() ohne Leerraum
+    // zwischen den Spans).
+    await weiter()!.trigger('click')
+    // Zwei Teile: In der Frage steht ein <br />, je nach Schreibweise mit oder ohne Leerzeichen.
+    expect(dialog().text()).toContain('Sind die Spieler')
+    expect(dialog().text()).toContain('der Stärke nach sortiert?')
+    expect(dialog().text()).toContain('(1. = stärkste:r Spieler:in)')
+    expect(dialog().findAll('li').map((li) => li.text())).toEqual([
+      '1.Anna',
+      '2.Ben',
+      '3.Cem',
+      '4.Dora',
+    ])
+
+    // "Bearbeiten": Dialog zu, nach oben, weiterhin nur "Weiter".
+    await dialog().findAll('button').find((b) => b.text() === 'Bearbeiten')!.trigger('click')
+    await nextTick()
+    expect(dialog().exists()).toBe(false)
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'smooth' })
+    expect(weiter()).toBeDefined()
+    expect(wrapper.text()).not.toContain('Einzel & Pause')
+
+    // Escape schließt nur.
+    await weiter()!.trigger('click')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await nextTick()
+    expect(dialog().exists()).toBe(false)
+    expect(weiter()).toBeDefined()
+
+    // "Ja": Dialog zu, Einteilung erscheint, nach unten gescrollt.
+    await clickWeiterAndAnswer(wrapper, 'Ja')
+    expect(dialog().exists()).toBe(false)
+    expect(weiter()).toBeUndefined()
+    expect(wrapper.text()).toContain('Einzel & Pause')
+    expect(window.scrollTo).toHaveBeenLastCalledWith({
+      top: document.documentElement.scrollHeight,
+      behavior: 'smooth',
+    })
+  })
+
+  it('fragt nicht nach, sobald der Tag schon bestätigte Runden hat, und wieder bei einem neuen Tag', async () => {
+    const members = useMembersStore()
+    const trainingDay = useTrainingDayStore()
+    const ids = ['Anna', 'Ben'].map((name) => members.add(name).id)
+    trainingDay.startDay('2026-12-21', 1)
+    ids.forEach((id) => trainingDay.addToStrengthOrder(id))
+    trainingDay.confirmRound({
+      courts: [],
+      singles: { fieldNumber: 1, playerA: ids[0], playerB: ids[1] },
+      pausedPlayerIds: [],
+    })
+    const wrapper = mount(TrainingView)
+    expect(wrapper.text()).toContain('Einzel & Pause')
+
+    trainingDay.finishDay()
+    trainingDay.startDay('2026-12-22', 1)
+    await nextTick()
+    expect(wrapper.text()).not.toContain('Einzel & Pause')
+    // Ohne Anwesende gibt es nichts abzugleichen.
+    const weiter = wrapper.findAll('button').find((b) => b.text() === 'Weiter')!
+    expect(weiter.attributes('disabled')).toBeDefined()
   })
 })

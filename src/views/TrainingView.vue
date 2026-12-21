@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import { useMembersStore } from '@/stores/members'
 import { useTrainingDayStore } from '@/stores/trainingDay'
 import { useRoundDraftStore } from '@/stores/roundDraft'
 import AttendanceList from '@/components/AttendanceList.vue'
@@ -7,7 +8,9 @@ import PauseSinglesPicker from '@/components/PauseSinglesPicker.vue'
 import RoundProposal from '@/components/RoundProposal.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import AnnoyingFieldPicker from '@/components/AnnoyingFieldPicker.vue'
+import StrengthOrderCheckDialog from '@/components/StrengthOrderCheckDialog.vue'
 
+const members = useMembersStore()
 const trainingDay = useTrainingDayStore()
 const roundDraft = useRoundDraftStore()
 
@@ -17,6 +20,37 @@ const newAnnoyingFields = ref<number[]>([])
 const startError = ref('')
 const actionError = ref('')
 const confirmingFinish = ref(false)
+
+/*
+ * Am Anfang eines Trainingstags steht unter der Spielerliste nur "Weiter": Manche wissen sonst
+ * nicht, dass sie die Spieler erst nach Stärke sortieren müssen. Erst nach "Ja" in der Rückfrage
+ * erscheint die Einteilung. Bewusst nicht gespeichert (wie roundDraft): Ein Neuladen vor der
+ * ersten Runde fragt erneut, sobald es bestätigte Runden gibt, nie wieder.
+ */
+const orderCheckedDayId = ref<string | null>(null)
+const checkingOrder = ref(false)
+const orderChecked = computed(() => {
+  const day = trainingDay.current
+  return day !== null && (orderCheckedDayId.value === day.id || day.rounds.length > 0)
+})
+const orderNames = computed(() =>
+  (trainingDay.current?.strengthOrder ?? []).map((id) => members.byId(id)?.name ?? '?'),
+)
+
+async function editOrder() {
+  checkingOrder.value = false
+  await nextTick()
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+async function confirmOrder() {
+  checkingOrder.value = false
+  orderCheckedDayId.value = trainingDay.current?.id ?? null
+  // Erst nach dem Rendern der Einteilung (und dem Schließen des Dialogs, der das Scrollen
+  // sperrt) ist das Seitenende dort, wo es hin soll.
+  await nextTick()
+  window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })
+}
 
 // Weniger Felder: doofe Felder, die es nicht mehr gibt, abwählen.
 watch(newFieldCount, (count) => {
@@ -171,8 +205,24 @@ function onFieldCountChange(event: Event) {
 
       <AttendanceList />
 
-      <PauseSinglesPicker v-if="roundDraft.doublesCourts === null" />
-      <RoundProposal v-else />
+      <RoundProposal v-if="roundDraft.doublesCourts !== null" />
+      <PauseSinglesPicker v-else-if="orderChecked" />
+      <button
+        v-else
+        type="button"
+        :disabled="orderNames.length === 0"
+        class="w-full rounded-lg bg-indigo-600 px-4 py-3 font-medium text-white disabled:opacity-40 sm:w-auto"
+        @click="checkingOrder = true"
+      >
+        Weiter
+      </button>
+      <StrengthOrderCheckDialog
+        v-if="checkingOrder"
+        :names="orderNames"
+        @edit="editOrder"
+        @confirm="confirmOrder"
+        @cancel="checkingOrder = false"
+      />
     </template>
   </div>
 </template>
