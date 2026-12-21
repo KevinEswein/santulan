@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useTrainingDayStore } from '@/stores/trainingDay'
 import TrainingView from '@/views/TrainingView.vue'
 import OverviewView from '@/views/OverviewView.vue'
@@ -26,6 +26,14 @@ watch(hasRunningDay, (running) => {
   const desktop = window.matchMedia('(min-width: 40rem)').matches
   if (!running && !desktop) tab.value = 'training'
 })
+
+// Nach jeder bestätigten Runde direkt die Spiele zeigen. Die neueste Runde steht dort oben, man
+// kommt aber vom Seitenende der Einteilung: daher nach oben.
+async function showGames() {
+  tab.value = 'overview'
+  await nextTick()
+  window.scrollTo({ top: 0 })
+}
 
 function formatDate(isoDate: string): string {
   const [year, month, day] = isoDate.split('-').map(Number)
@@ -65,7 +73,7 @@ function formatDate(isoDate: string): string {
       </p>
     </nav>
 
-    <TrainingView v-show="tab === 'training'" />
+    <TrainingView v-show="tab === 'training'" @round-confirmed="showGames" />
     <OverviewView v-show="tab === 'overview'" />
     <DataView v-show="tab === 'data'" />
   </div>

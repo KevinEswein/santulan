@@ -28,7 +28,7 @@ Eine Single-Page-App, die beim Vereinstraining Einzel- und Doppelspiele einteilt
 6. "Einteilung starten" verteilt alle übrigen Spieler auf die Doppel. Alle Felder werden gleichzeitig eingeteilt.
 7. "Retry" erzeugt eine erkennbar andere, weiterhin gute Doppel-Einteilung. Pause und Einzel bleiben dabei wie gewählt.
 8. Im Vorschlag kann ich zwei beliebige Spieler anklicken und tauschen, auch zwischen Doppel, Einzel und Pause.
-9. "Runde bestätigen" speichert die Runde in der Historie. Erst ab diesem Klick zählt sie. Die zuletzt bestätigte Runde kann ich rückgängig machen.
+9. "Runde bestätigen" speichert die Runde in der Historie. Erst ab diesem Klick zählt sie. Die zuletzt bestätigte Runde kann ich rückgängig machen. Nach dem Bestätigen wechselt die App direkt zum Reiter „Spiele“.
 10. Danach beginnt die nächste Runde wieder bei Schritt 5.
 11. Tagesübersicht pro Spieler: Anzahl Spiele, Pausen und Einzel, mit wem schon zusammen und gegen wen schon gespielt. Gibt es ein doofes Feld, auch wie oft darauf; doofe Felder sind im Vorschlag und in der Spieleliste dunkelrot.
 

@@ -11,6 +11,8 @@ import AnnoyingFieldPicker from '@/components/AnnoyingFieldPicker.vue'
 import StrengthOrderCheckDialog from '@/components/StrengthOrderCheckDialog.vue'
 
 const members = useMembersStore()
+/** Nach "Runde bestätigen" wechselt App.vue zum Reiter "Spiele". */
+const emit = defineEmits<{ roundConfirmed: [] }>()
 const trainingDay = useTrainingDayStore()
 const roundDraft = useRoundDraftStore()
 
@@ -205,7 +207,7 @@ function onFieldCountChange(event: Event) {
 
       <AttendanceList />
 
-      <RoundProposal v-if="roundDraft.doublesCourts !== null" />
+      <RoundProposal v-if="roundDraft.doublesCourts !== null" @confirmed="emit('roundConfirmed')" />
       <PauseSinglesPicker v-else-if="orderChecked" />
       <button
         v-else

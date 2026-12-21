@@ -146,6 +146,8 @@ describe('TrainingView (Integration)', () => {
 
     expect(trainingDay.current?.rounds).toHaveLength(1)
     expect(roundDraft.doublesCourts).toBeNull()
+    // App.vue wechselt daraufhin zum Reiter "Spiele".
+    expect(wrapper.emitted('roundConfirmed')).toHaveLength(1)
     // Schritt 10: zurück zu Schritt 5.
     expect(wrapper.text()).toContain('Einzel & Pause')
   })

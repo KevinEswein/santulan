@@ -228,6 +228,9 @@ implementation began — treat them as binding, not as open questions:
   "Bearbeiten" scrolls to top, "Ja" reveals `PauseSinglesPicker` and scrolls to the bottom. The
   "checked" flag is local component state keyed to the day id — not persisted, so a reload
   before the first round asks again; `rounds.length > 0` counts as checked.
+- **After "Runde bestätigen" (2026-12-21)** the app switches to the "Spiele" tab and scrolls to
+  the top (newest round is listed first there): `RoundProposal` emits `confirmed` →
+  `TrainingView` re-emits `roundConfirmed` → `App.vue` (which owns the tab ref) handles it.
 - **Export/import (`DataView.vue`)**: export serializes `AppData` from both stores. Import goes
   through `parseAppData()` in `src/types/validation.ts`, which returns `{ ok, data } | { ok:
   false, message }` (same no-throw pattern as `computeAttendanceSplit`): zod shape check, then
