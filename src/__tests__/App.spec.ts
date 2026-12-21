@@ -21,8 +21,9 @@ describe('App', () => {
     vi.restoreAllMocks()
   })
 
-  it('wechselt nach einer bestätigten Runde zum Reiter "Spiele" und scrollt nach oben', async () => {
-    useTrainingDayStore().startDay('2026-12-21', 1)
+  it('wechselt nach einer bestätigten Runde zum Reiter "Spiele", hebt sie hervor und scrollt nach oben', async () => {
+    const trainingDay = useTrainingDayStore()
+    trainingDay.startDay('2026-12-21', 1)
     const wrapper = mount(App)
     // v-show: ausgeblendete Reiter tragen display: none.
     const visible = (component: typeof TrainingView | typeof OverviewView) =>
@@ -31,12 +32,14 @@ describe('App', () => {
     expect(visible(TrainingView)).toBe(true)
     expect(visible(OverviewView)).toBe(false)
 
+    const round = trainingDay.confirmRound({ courts: [], pausedPlayerIds: [] })
     wrapper.findComponent(TrainingView).vm.$emit('roundConfirmed')
     await nextTick()
     await nextTick()
 
     expect(visible(TrainingView)).toBe(false)
     expect(visible(OverviewView)).toBe(true)
+    expect(wrapper.findComponent(OverviewView).props('flashRoundId')).toBe(round.id)
     expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 0 })
   })
 })

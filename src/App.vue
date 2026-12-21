@@ -27,9 +27,12 @@ watch(hasRunningDay, (running) => {
   if (!running && !desktop) tab.value = 'training'
 })
 
-// Nach jeder bestätigten Runde direkt die Spiele zeigen. Die neueste Runde steht dort oben, man
-// kommt aber vom Seitenende der Einteilung: daher nach oben.
+// Nach jeder bestätigten Runde direkt die Spiele zeigen, die neue Runde kurz grün hervorgehoben.
+// Die neueste Runde steht dort oben, man kommt aber vom Seitenende der Einteilung: daher nach oben.
+const flashRoundId = ref<string | null>(null)
+
 async function showGames() {
+  flashRoundId.value = trainingDay.current?.rounds.at(-1)?.id ?? null
   tab.value = 'overview'
   await nextTick()
   window.scrollTo({ top: 0 })
@@ -74,7 +77,7 @@ function formatDate(isoDate: string): string {
     </nav>
 
     <TrainingView v-show="tab === 'training'" @round-confirmed="showGames" />
-    <OverviewView v-show="tab === 'overview'" />
+    <OverviewView v-show="tab === 'overview'" :flash-round-id="flashRoundId" />
     <DataView v-show="tab === 'data'" />
   </div>
 </template>

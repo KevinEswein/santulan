@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { useMembersStore } from '@/stores/members'
 import { useTrainingDayStore } from '@/stores/trainingDay'
 import { useRoundDraftStore } from '@/stores/roundDraft'
@@ -8,8 +8,54 @@ import { buildAnnoyingFieldCounts } from '@/scheduler/annoyingFields'
 import HighlightableName from '@/components/HighlightableName.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 
+/**
+ * `flashRoundId`: App.vue setzt hier die Runde, die gerade bestätigt wurde (danach wechselt sie
+ * hierher). Deren Kachel ist dann 2 Sekunden grün wie die Spieler-Kacheln der Einteilung und
+ * blendet danach in 1 Sekunde zurück zu Weiß.
+ */
+const props = defineProps<{ flashRoundId?: string | null }>()
+
 const members = useMembersStore()
 const trainingDay = useTrainingDayStore()
+
+const FLASH_MS = 2000
+const FADE_MS = 1000
+// 'fading': Übergänge nur während des Zurückblendens, sonst würde z. B. das Hover-Grau der Namen
+// danach dauerhaft eine Sekunde zum Einblenden brauchen.
+const flash = ref<{ roundId: string; phase: 'on' | 'fading' } | null>(null)
+let flashTimer: ReturnType<typeof setTimeout> | undefined
+
+watch(
+  () => props.flashRoundId,
+  (roundId) => {
+    if (!roundId) return
+    clearTimeout(flashTimer)
+    flash.value = { roundId, phase: 'on' }
+    flashTimer = setTimeout(() => {
+      flash.value = { roundId, phase: 'fading' }
+      flashTimer = setTimeout(() => (flash.value = null), FADE_MS)
+    }, FLASH_MS)
+  },
+)
+onUnmounted(() => clearTimeout(flashTimer))
+
+function isFlashing(roundId: string): boolean {
+  return flash.value?.roundId === roundId && flash.value.phase === 'on'
+}
+
+/** Textfarbe einer Runde: normal auf Weiß, `flashed` auf dem grünen Hervorheben. */
+function tone(roundId: string, normal: string, flashed: string): string {
+  return isFlashing(roundId) ? flashed : normal
+}
+
+function cardClass(roundId: string): string {
+  if (isFlashing(roundId)) return 'bg-emerald-600 text-white'
+  const fading = flash.value?.roundId === roundId && flash.value.phase === 'fading'
+  // **: alle Nachkommen, damit Texte und Trennlinien mit der Kachel zurückblenden.
+  return fading
+    ? 'bg-white transition-colors duration-1000 **:transition-colors **:duration-1000'
+    : 'bg-white'
+}
 
 const roundDraft = useRoundDraftStore()
 
@@ -186,11 +232,22 @@ const roundSummaries = computed(() => {
           data-testid="round-summary"
         >
           <h3 class="mb-2 text-sm font-semibold text-slate-500">Runde {{ summary.number }}</h3>
+          <!-- Grün nach dem Bestätigen: ohne Übergang hinein, mit Übergang zurück zu Weiß -->
           <div
-            class="overflow-x-auto rounded-xl bg-white"
-            :class="index === 0 ? 'border-2 border-slate-500' : 'border border-slate-300'"
+            class="overflow-x-auto rounded-xl"
+            :class="[
+              index === 0 ? 'border-2' : 'border',
+              tone(summary.id, index === 0 ? 'border-slate-500' : 'border-slate-300', 'border-white'),
+              cardClass(summary.id),
+            ]"
+            data-testid="round-card"
           >
-            <div class="divide-y divide-slate-100">
+            <!-- Trennlinien und Rahmen blinken mit der Kachel mit (weiß). -->
+            <div
+              class="divide-y"
+              :class="tone(summary.id, 'divide-slate-100', 'divide-emerald-600')"
+              data-testid="round-rows"
+            >
               <template v-for="match in summary.matches" :key="match.fieldNumber">
                 <div
                   v-if="match.kind === 'doubles'"
@@ -198,7 +255,11 @@ const roundSummaries = computed(() => {
                 >
                   <span
                     class="min-w-12 shrink-0 text-xs font-semibold sm:w-14"
-                    :class="match.annoying ? 'text-red-800' : 'text-slate-500'"
+                    :class="
+                      match.annoying
+                        ? tone(summary.id, 'text-red-800', 'text-red-200')
+                        : tone(summary.id, 'text-slate-500', 'text-emerald-100')
+                    "
                   >
                     Feld {{ match.fieldNumber }}
                   </span>
@@ -212,7 +273,10 @@ const roundSummaries = computed(() => {
                       />{{ i < match.teamA.length - 1 ? ', ' : '' }}</template
                     ></span
                   >
-                  <span class="shrink-0 text-xs text-slate-400">
+                  <span
+                    class="shrink-0 text-xs"
+                    :class="tone(summary.id, 'text-slate-400', 'text-emerald-200')"
+                  >
                     {{ match.strengthA }} : {{ match.strengthB }}
                   </span>
                   <span class="flex-1"
@@ -230,7 +294,11 @@ const roundSummaries = computed(() => {
                 <div v-else class="flex items-center gap-2 whitespace-nowrap px-2 text-sm sm:gap-3 sm:px-3">
                   <span
                     class="min-w-12 shrink-0 text-xs font-semibold sm:w-14"
-                    :class="match.annoying ? 'text-red-800' : 'text-slate-500'"
+                    :class="
+                      match.annoying
+                        ? tone(summary.id, 'text-red-800', 'text-red-200')
+                        : tone(summary.id, 'text-slate-500', 'text-emerald-100')
+                    "
                   >
                     Feld {{ match.fieldNumber }}
                   </span>
@@ -242,7 +310,11 @@ const roundSummaries = computed(() => {
                       @toggle="toggleSelect"
                     />
                   </span>
-                  <span class="shrink-0 text-xs text-slate-400">Einzel</span>
+                  <span
+                    class="shrink-0 text-xs"
+                    :class="tone(summary.id, 'text-slate-400', 'text-emerald-200')"
+                    >Einzel</span
+                  >
                   <span class="flex-1">
                     <HighlightableName
                       :id="match.playerB.id"
@@ -256,10 +328,13 @@ const roundSummaries = computed(() => {
 
               <div
                 v-if="summary.pausedPlayers.length > 0"
-                class="flex items-center gap-2 whitespace-nowrap px-2 text-sm sm:gap-3 sm:px-3 text-slate-500"
+                class="flex items-center gap-2 whitespace-nowrap px-2 text-sm sm:gap-3 sm:px-3"
+                :class="tone(summary.id, 'text-slate-500', 'text-emerald-100')"
               >
                 <span class="min-w-12 shrink-0 text-xs font-semibold sm:w-14">Pause</span>
-                <span class="flex-1 text-center text-slate-400"
+                <span
+                  class="flex-1 text-center"
+                  :class="tone(summary.id, 'text-slate-400', 'text-emerald-200')"
                   ><template v-for="(p, i) in summary.pausedPlayers" :key="p.id"
                     ><HighlightableName
                       :id="p.id"
