@@ -206,6 +206,32 @@ describe('TrainingView (Integration)', () => {
     expect(trainingDay.current?.annoyingFields).toEqual([1])
   })
 
+  it('ändert die Felderzahl auf dem Startbildschirm per + / − (Handy), mindestens 1', async () => {
+    const wrapper = mount(TrainingView)
+    const trainingDay = useTrainingDayStore()
+    const stepper = () => wrapper.find('[data-testid="field-count-stepper"]')
+    const plus = () => stepper().find('button[aria-label="Ein Feld mehr"]')
+    const minus = () => stepper().find('button[aria-label="Ein Feld weniger"]')
+    const pickerButtons = () =>
+      wrapper.find('[data-testid="annoying-field-picker"]').findAll('button')
+
+    expect(stepper().text()).toContain('3')
+    await plus().trigger('click')
+    expect(stepper().text()).toContain('4')
+    expect(pickerButtons()).toHaveLength(4)
+
+    // Feld 4 als doof markieren; beim Verringern fällt es weg.
+    await pickerButtons()[3].trigger('click')
+    for (let i = 0; i < 3; i++) await minus().trigger('click')
+    expect(stepper().text()).toContain('1')
+    expect(minus().attributes('disabled')).toBeDefined()
+    expect(pickerButtons()).toHaveLength(1)
+
+    await wrapper.find('form').trigger('submit')
+    expect(trainingDay.current?.fieldCount).toBe(1)
+    expect(trainingDay.current?.annoyingFields).toEqual([])
+  })
+
   it('fragt nach "Weiter", ob die Spieler nach Stärke sortiert sind, und springt dann hoch oder runter', async () => {
     const members = useMembersStore()
     const trainingDay = useTrainingDayStore()
