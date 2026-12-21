@@ -231,11 +231,13 @@ implementation began — treat them as binding, not as open questions:
 - **After "Runde bestätigen" (2026-12-21)** the app switches to the "Spiele" tab and scrolls to
   the top (newest round is listed first there): `RoundProposal` emits `confirmed` →
   `TrainingView` re-emits `roundConfirmed` → `App.vue` (which owns the tab ref) handles it. App
-  also passes the new round's id as `flashRoundId` to `OverviewView`, whose card for it is
-  `bg-emerald-600` (like the strength-order tiles; texts white/`emerald-100`/`emerald-200`, doofe
-  field label `red-200`, separators and outer border white) for 2 s, then fades back over 1 s. The
-  transition classes (`**:transition-colors` for texts and separators) are only set during that
-  fade, otherwise e.g. the names' hover background would fade slowly forever after.
+  also passes the new round's id as `flashRoundId` to `OverviewView`, whose card for it flies in
+  from the left window edge in 0.5 s (`animate-fly-in-left`, keyframes in `src/style.css`'s
+  `@theme`; off with `prefers-reduced-motion`) and is `bg-emerald-600` (like the strength-order
+  tiles; texts white/`emerald-100`/`emerald-200`, doofe field label `red-200`, separators green =
+  invisible, outer border white) for 2 s, then fades back over 1 s. The transition classes
+  (`**:transition-colors` for texts and separators) are only set during that fade, otherwise e.g.
+  the names' hover background would fade slowly forever after.
 - **Export/import (`DataView.vue`)**: export serializes `AppData` from both stores. Import goes
   through `parseAppData()` in `src/types/validation.ts`, which returns `{ ok, data } | { ok:
   false, message }` (same no-throw pattern as `computeAttendanceSplit`): zod shape check, then

@@ -39,13 +39,16 @@ describe('OverviewView', () => {
     const second = confirmRound()
     await wrapper.setProps({ flashRoundId: second.id })
     // Nur die neue (oberste) Runde ist grün wie die Spieler-Kacheln, mit weißer bzw. hellgrüner
-    // Schrift, weißen Trennlinien und weißem Rahmen; ohne Übergang hinein.
+    // Schrift, unsichtbaren (grünen) Trennlinien und weißem Rahmen; ohne Übergang hinein.
     expect(cards()[0].classes()).toEqual(
       expect.arrayContaining(['bg-emerald-600', 'text-white', 'border-white']),
     )
+    // Und fliegt dabei von links herein, die ältere Runde nicht.
+    expect(cards()[0].classes()).toContain('animate-fly-in-left')
+    expect(cards()[1].classes()).not.toContain('animate-fly-in-left')
     expect(cards()[0].classes()).not.toContain('transition-colors')
     expect(fieldLabel(0).classes()).toContain('text-emerald-100')
-    expect(rows()[0].classes()).toContain('divide-white')
+    expect(rows()[0].classes()).toContain('divide-emerald-600')
     expect(cards()[1].classes()).toEqual(expect.arrayContaining(['bg-white', 'border-slate-300']))
     expect(fieldLabel(1).classes()).toContain('text-slate-500')
     expect(rows()[1].classes()).toContain('divide-slate-100')
@@ -59,6 +62,7 @@ describe('OverviewView', () => {
       expect.arrayContaining(['bg-white', 'transition-colors', '**:transition-colors']),
     )
     expect(cards()[0].classes()).not.toContain('text-white')
+    expect(cards()[0].classes()).not.toContain('animate-fly-in-left')
     expect(cards()[0].classes()).toContain('border-slate-500')
     expect(fieldLabel(0).classes()).toContain('text-slate-500')
     expect(rows()[0].classes()).toContain('divide-slate-100')

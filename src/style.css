@@ -1,5 +1,22 @@
 @import 'tailwindcss';
 
+/*
+ * Eine gerade bestätigte Runde fliegt im Reiter "Spiele" von links aus dem Fensterrand herein
+ * (Klasse animate-fly-in-left). -100vw: sicher ganz außerhalb, egal wo die Kachel steht.
+ */
+@theme {
+  --animate-fly-in-left: fly-in-left 0.5s ease-out both;
+
+  @keyframes fly-in-left {
+    from {
+      transform: translateX(-100vw);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+}
+
 /* Tailwind v4 setzt bei Buttons den Standard-Cursor; aktive Buttons sollen am PC als klickbar erkennbar sein. */
 @layer base {
   button:not(:disabled),

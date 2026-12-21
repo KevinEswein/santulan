@@ -10,8 +10,8 @@ import ConfirmDialog from '@/components/ConfirmDialog.vue'
 
 /**
  * `flashRoundId`: App.vue setzt hier die Runde, die gerade bestätigt wurde (danach wechselt sie
- * hierher). Deren Kachel ist dann 2 Sekunden grün wie die Spieler-Kacheln der Einteilung und
- * blendet danach in 1 Sekunde zurück zu Weiß.
+ * hierher). Deren Kachel fliegt in 0,5 Sekunden von links herein, ist 2 Sekunden grün wie die
+ * Spieler-Kacheln der Einteilung und blendet danach in 1 Sekunde zurück zu Weiß.
  */
 const props = defineProps<{ flashRoundId?: string | null }>()
 
@@ -49,7 +49,8 @@ function tone(roundId: string, normal: string, flashed: string): string {
 }
 
 function cardClass(roundId: string): string {
-  if (isFlashing(roundId)) return 'bg-emerald-600 text-white'
+  // Fliegt beim Erscheinen von links herein (bei "Bewegung reduzieren" nicht).
+  if (isFlashing(roundId)) return 'bg-emerald-600 text-white animate-fly-in-left motion-reduce:animate-none'
   const fading = flash.value?.roundId === roundId && flash.value.phase === 'fading'
   // **: alle Nachkommen, damit Texte und Trennlinien mit der Kachel zurückblenden.
   return fading
@@ -242,7 +243,7 @@ const roundSummaries = computed(() => {
             ]"
             data-testid="round-card"
           >
-            <!-- Trennlinien und Rahmen blinken mit der Kachel mit (weiß). -->
+            <!-- Trennlinien während des Grüns in Kachelfarbe (unsichtbar), danach zurück. -->
             <div
               class="divide-y"
               :class="tone(summary.id, 'divide-slate-100', 'divide-emerald-600')"
